@@ -381,3 +381,28 @@ input[type="file"] { font: 400 14px/1 var(--font-sans); color: var(--ink-2); }
 @keyframes toast { 0% { opacity: 0; transform: translate(-50%, 8px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; } }
+
+/* ---------- coach ---------- */
+.coach-card .overline { color: var(--aqua-deep); }
+:root[data-theme="dark"] .coach-card .overline { color: var(--aqua); }
+.tile-ic.sm { width: 40px; height: 40px; border-radius: 12px; }
+.tile-ic.sm i { font-size: 22px; }
+.row.insight { align-items: flex-start; }
+.row.insight .tx span { margin-top: 2px; }
+.chips button { height: 36px; padding: 0 14px; border-radius: var(--r-full); background: var(--aqua-soft); font: 600 15px/36px var(--font-sans); color: var(--ink); }
+.report .pat { padding-top: var(--s-3); margin-top: var(--s-3); border-top: 1px solid var(--line); }
+.report .pat b { display: block; font: 600 16px/22px var(--font-sans); }
+.report .pat span { display: block; margin-top: 2px; }
+.rule .example { display: block; width: 100%; text-align: left; }
+.rule .pa { margin-top: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); box-shadow: inset 3px 0 0 var(--aqua); background: var(--surface); font: 400 15px/22px var(--font-sans); }
+.rule .pa .overline { display: block; margin-bottom: 2px; }
+.steps-list { margin: var(--s-3) 0 0; padding-left: 20px; }
+.steps-list li + li { margin-top: 4px; }
+.tr-out { margin-top: var(--s-4); display: grid; gap: var(--s-2); }
+.tr-out .hit { padding: var(--s-3) var(--s-4); border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--line); background: var(--surface); font: 500 17px/24px var(--font-sans); }
+.tr-out .hit mark { background: none; color: var(--danger); text-decoration: underline wavy; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+.tr-out .answer-de { padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--aqua-soft); }
+.tr-out .answer-de div { font: 700 20px/26px var(--font-display); letter-spacing: -0.02em; }
+.tr-out .good { display: flex; gap: var(--s-2); align-items: center; color: var(--aqua-deep); font-weight: 600; }
+:root[data-theme="dark"] .tr-out .good { color: var(--aqua); }
+.slide textarea.write { min-height: 0; }

@@ -1,7 +1,7 @@
 // Offline cache: the whole app works without internet after the first load.
 importScripts("content/media.js"); // PHOTOS: pre-fetched word photos to keep offline
-const CACHE = "ohrwurm-v5";
-const FILES = ["./", "index.html", "styles.css", "tokens.css", "app.js", "data.js", "fsrs.js", "content/media.js", "manifest.webmanifest",
+const CACHE = "ohrwurm-v6";
+const FILES = ["./", "index.html", "styles.css", "tokens.css", "coach.js", "app.js", "data.js", "fsrs.js", "content/media.js", "manifest.webmanifest",
   "vendor/fonts/fonts.css", "vendor/fonts/inter-latin.woff2", "vendor/fonts/inter-latin-ext.woff2", "vendor/fonts/manrope-latin.woff2", "vendor/fonts/manrope-latin-ext.woff2",
   "vendor/phosphor/regular/style.css", "vendor/phosphor/regular/Phosphor.woff2", "vendor/phosphor/duotone/style.css", "vendor/phosphor/duotone/Phosphor-Duotone.woff2",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",

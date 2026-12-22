@@ -4,11 +4,11 @@
 /* ================= storage ================= */
 const KEY = "ohrwurm-v1";
 const DEFAULTS = {
-  cards: {}, seconds: {}, wordCursor: 0, labCursor: 0, lastVisit: 0, extra: [], aiCalls: {},
+  cards: {}, seconds: {}, wordCursor: 0, labCursor: 0, lastVisit: 0, extra: [], aiCalls: {}, log: [], coach: null,
   songs: null, songIdx: 0, sessions: 0,
   settings: { rate: 0.85, voiceURI: "", autoSpeak: true, apiKey: "", model: "gemini-flash-latest",
               bpm: 90, beats: 8, offset: 0, backing: "beat", trackName: "", showEn: true, slowSong: false,
-              theme: "system", goal: 5, sounds: true, haptics: true },
+              theme: "system", goal: 5, sounds: true, haptics: true, intensity: "firm" },
 };
 let S = load();
 function load() {
@@ -299,6 +299,7 @@ function openWord(i) {
 function tileBuilder(item, onDone) {
   const words = item.de.split(" ");
   let order = shuffle(words); if (words.length > 1) while (order.join(" ") === item.de) order = shuffle(words);
+  let wrong = 0, hinted = false;
   const el = h(`<div class="tiles"><div class="overline">Build it</div><div class="prompt" style="margin-top:var(--s-2)">${esc(item.en)}</div>
       <div class="answer"></div><div class="pool"></div>
       <div class="note" hidden><b>Why:</b> ${esc(item.note || "")}</div>${item.pa ? `<div class="pa" hidden><span class="overline">In Punjabi</span>${esc(item.pa)}</div>` : ""}</div>`);
@@ -312,13 +313,13 @@ function tileBuilder(item, onDone) {
     if (got.length !== words.length) return;
     if (got.join(" ") === item.de) {
       el.classList.add("ok"); el.querySelectorAll("[hidden]").forEach(x => x.hidden = false);
-      celebrate(ans); speak(item.de + (item.en.endsWith("?") ? "?" : ".")); onDone && onDone();
+      celebrate(ans); speak(item.de + (item.en.endsWith("?") ? "?" : ".")); logEv("b", { de: item.de, wrong, hint: hinted, src: item.src || "lab" }); onDone && onDone();
     } else {
-      tick(12); ans.classList.remove("shake"); void ans.offsetWidth; ans.classList.add("shake");
+      wrong++; tick(12); ans.classList.remove("shake"); void ans.offsetWidth; ans.classList.add("shake");
       setTimeout(() => { order = shuffle(words); ans.innerHTML = ""; draw(); }, 450);
     }
   };
-  el.hint = () => { el.querySelector(".note").hidden = false; speak(item.de); };
+  el.hint = () => { hinted = true; el.querySelector(".note").hidden = false; speak(item.de); };
   draw(); return el;
 }
 
@@ -358,6 +359,8 @@ function renderHome() {
       <div class="week">${weekDots()}</div>
       <div class="today-foot"><button class="btn primary wide" id="go">${I("play")} ${goalMet ? "One more round · 3 min" : "Start a 4-min session"}</button></div>
     </div>
+
+    <div style="margin-top:var(--s-3)">${coachTeaser()}</div>
 
     <section class="blk"><div class="sec"><h2 class="title-2">Word packs</h2></div>
       <div class="shelf">${PACKS.map(pk => { const l = learned(pk), n = pk.words.length; return `<button class="pack" data-pack="${pk.id}">
@@ -411,6 +414,7 @@ function slideFor(item) {
   }
   if (item.t === "build") { const it = LAB[S.labCursor % LAB.length]; return buildSlide(it); }
   if (item.t === "phrase") return phraseSlide(pick(SHADOW));
+  if (item.t === "drill") return drillSlide(item.d);
   return endSlide();
 }
 function nextEndless() {
@@ -445,16 +449,17 @@ function wordSlide(i) {
       `<button class="btn ${c}" data-g="${g}">${l}<small>${FSRS.preview(card, g)}</small></button>`).join("")}</div>
   </section>`);
   s.dataset.say = de + ". " + exDe;
+  let peek = false, slow = false;
   const reveal = () => s.querySelectorAll(".veil").forEach(v => v.classList.add("open"));
-  s.querySelectorAll(".veil").forEach(v => v.onclick = reveal);
+  s.querySelectorAll(".veil").forEach(v => v.onclick = () => { if (!s.classList.contains("done")) peek = true; reveal(); });
   s.querySelector('[data-a="hear"]').onclick = e => speak(s.dataset.say, undefined, e.currentTarget);
-  s.querySelector('[data-a="slow"]').onclick = () => speak(s.dataset.say, slowRate());
-  s.querySelector('[data-a="show"]').onclick = () => { tick(); reveal(); };
+  s.querySelector('[data-a="slow"]').onclick = () => { slow = true; speak(s.dataset.say, slowRate()); };
+  s.querySelector('[data-a="show"]').onclick = () => { tick(); if (!s.classList.contains("done")) peek = true; reveal(); };
   s.querySelector('[data-a="more"]').onclick = () => openWord(i);
   s.querySelector(".w").onclick = () => openWord(i);
   s.querySelectorAll("[data-g]").forEach(b => b.onclick = () => {
     if (s.classList.contains("done")) return;
-    const g = +b.dataset.g; rate(i, g); s.classList.add("done"); reveal();
+    const g = +b.dataset.g; rate(i, g); logEv("r", { w: de, g, peek, slow }); s.classList.add("done"); reveal();
     if (feed.session) { feed.session.seen++; isNew ? feed.session.fresh++ : feed.session.reviewed++; if (g === 1) requeue(i); }
     if (g >= 3) { celebrate(b, g === 4); const ph = s.querySelector(".photo"); if (ph) { ph.classList.remove("flash"); void ph.offsetWidth; ph.classList.add("flash"); } advance(s, 650); }
     else { tick(10); advance(s, 1100); }
@@ -483,11 +488,11 @@ function listenSlide(x) {
     <div class="say-text veil" lang="de">${esc(x.de)}</div><p class="callout muted veil" style="margin-top:4px">${esc(x.en)}</p>
     <div class="duo"><button class="btn quiet" data-a="slow">${I("gauge")} Slower</button><button class="btn secondary" data-a="show">${I("eye")} Show text</button></div>
   </section>`);
-  s.dataset.say = x.de; s.dataset.speakEl = ".big-play";
+  s.dataset.say = x.de; s.dataset.speakEl = ".big-play"; s.dataset.logSeen = "ls";
   const bp = s.querySelector(".big-play");
   bp.onclick = () => speak(x.de, undefined, bp);
   s.querySelector('[data-a="slow"]').onclick = () => speak(x.de, slowRate(), bp);
-  s.querySelector('[data-a="show"]').onclick = () => { tick(); s.querySelectorAll(".veil").forEach(v => v.classList.add("open")); };
+  s.querySelector('[data-a="show"]').onclick = () => { tick(); if (!s.dataset.shown) { s.dataset.shown = 1; logEv("lshow", { de: x.de }); } s.querySelectorAll(".veil").forEach(v => v.classList.add("open")); };
   s.querySelectorAll(".veil").forEach(v => v.onclick = () => s.querySelectorAll(".veil").forEach(v => v.classList.add("open")));
   s.dataset.kind = "extra";
   return s;
@@ -513,7 +518,7 @@ function phraseSlide([de, en]) {
   const bp = s.querySelector(".big-play");
   bp.onclick = () => speak(de, undefined, bp);
   s.querySelector('[data-a="slow"]').onclick = () => speak(de, slowRate(), bp);
-  s.querySelector('[data-a="next"]').onclick = e => { celebrate(e.currentTarget); advance(s, 500); };
+  s.querySelector('[data-a="next"]').onclick = e => { logEv("say", { de }); celebrate(e.currentTarget); advance(s, 500); };
   s.dataset.kind = "extra";
   return s;
 }
@@ -531,7 +536,7 @@ function paintEnd(s) {
   s.querySelector(".stats3").innerHTML = `<div><span class="numeral">${ss.reviewed}</span><span class="caption">reviewed</span></div>
     <div><span class="numeral">${ss.fresh}</span><span class="caption">new words</span></div><div><span class="numeral">${m}</span><span class="caption">min</span></div>`;
   const goal = (S.seconds[today()] || 0) >= S.settings.goal * 60;
-  s.querySelector("#endsub").textContent = goal ? "Today\u2019s ring is closed. Bis morgen!" : "Every minute counts toward today\u2019s ring.";
+  s.querySelector("#endsub").textContent = feed.tough ? "Tough round done. The coach saw every answer." : goal ? "Today\u2019s ring is closed. Bis morgen!" : "Every minute counts toward today\u2019s ring.";
   if (!s.dataset.counted) { s.dataset.counted = 1; S.sessions++; save(); }
   const bar = document.querySelector(".feed-top .bar > i"); if (bar) bar.style.width = "100%";
   requestAnimationFrame(() => { paintRing(s); if (goal) setTimeout(() => celebrate(s.querySelector(".ring"), true), 700); });
@@ -558,6 +563,7 @@ function renderFeed() {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
       const c = e.target; c.dataset.seen = 1;
+      if (c.dataset.logSeen && !c.dataset.logged) { c.dataset.logged = 1; logEv(c.dataset.logSeen); }
       if (c.classList.contains("end")) { paintEnd(c); continue; }
       if (ss && c.dataset.kind === "extra" && !c.dataset.counted) { c.dataset.counted = 1; ss.seen++; paintProgress(); }
       if (S.settings.autoSpeak && !music.playing && c.dataset.say && !c.dataset.spoken && userGestured) {
@@ -610,6 +616,7 @@ async function checkSentence(text, out) {
     const r = await fetch("https://api.languagetool.org/v2/check", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ language: "de-DE", text, motherTongue: "en" }) });
     const d = await r.json(), ms = d.matches || [];
+    logEv("w", { n: ms.length, cats: [...new Set(ms.map(m => m.rule && m.rule.category && m.rule.category.id).filter(Boolean))] });
     if (!ms.length) { out.innerHTML = `<div class="good">${I("check-circle")} Sieht gut aus. That looks right.</div>`; celebrate(out); speak(text); return; }
     out.innerHTML = ms.slice(0, 5).map(m => {
       const bad = text.substr(m.offset, m.length), fix = (m.replacements[0] || {}).value;
@@ -645,7 +652,7 @@ function renderShadow() {
         mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); recs[i] = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType }));
           mr = null; rec.classList.remove("live"); rec.innerHTML = I("microphone") + " Record"; mine.disabled = false;
           speak(de).then(() => new Audio(recs[i]).play()); };
-        mr.start(); rec.classList.add("live"); rec.innerHTML = I("stop") + " Stop"; tick(10);
+        mr.start(); logEv("rec", { i }); rec.classList.add("live"); rec.innerHTML = I("stop") + " Stop"; tick(10);
       } catch { alert("Microphone not available."); }
     };
     list.appendChild(r);
@@ -896,7 +903,7 @@ async function ai(prompt) {
 
 /* ================= navigation ================= */
 const TABS = [["home", "Home", "house"], ["feed", "Feed", "cards"], ["lab", "Lab", "puzzle-piece"], ["music", "Musik", "music-notes"], ["me", "Du", "user-circle"]];
-const RENDER = { home: renderHome, feed: renderFeed, lab: renderLab, music: renderMusic, me: renderMe, shadow: renderShadow };
+const RENDER = { home: renderHome, feed: renderFeed, lab: renderLab, music: renderMusic, me: renderMe, shadow: renderShadow, coach: renderCoach };
 let cur = "home";
 const nav = document.getElementById("tabs");
 nav.innerHTML = TABS.map(([id, label, icon]) => `<button data-tab="${id}"><span class="pill">${I(icon)}</span>${label}</button>`).join("");
@@ -905,7 +912,7 @@ function go(tab) {
   if (!music.playing) speechSynthesis.cancel();
   document.querySelectorAll(".scrim, .sheet").forEach(x => x.remove());
   cur = tab;
-  const map = { shadow: "lab" };
+  const map = { shadow: "lab", coach: "home" };
   nav.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.tab === (map[tab] || tab)));
   RENDER[tab](); paintMini();
 }
