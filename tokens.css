@@ -1,0 +1,105 @@
+/* Ohrwurm design tokens — v1 (draft for approval)
+   Brand: Pantone 14-4812 Aqua Splash #85CED1
+   Rules: never white text on aqua; never aqua text on white/paper. */
+
+:root {
+  /* ---------- Colour: brand ---------- */
+  --aqua: #85CED1;          /* highlights, progress fills, selected states, celebrations */
+  --aqua-soft: #EAF6F6;     /* card backgrounds, tracks, quiet fills */
+  --aqua-deep: #2A6C6F;     /* primary buttons + links. White on it = 6.05:1 (AA) */
+  --aqua-deeper: #1F5558;   /* pressed state of aqua-deep */
+
+  /* ---------- Colour: neutrals ---------- */
+  --ink: #13201F;           /* text. On paper = 15.8:1 */
+  --ink-2: #5C6B6A;         /* secondary text. On paper = 5.3:1, on aqua-soft = 5.0:1 */
+  --ink-3: #8E9A99;         /* placeholders, disabled (never for body text) */
+  --paper: #FAF8F4;         /* warm off-white app background */
+  --surface: #FFFFFF;       /* raised cards on paper */
+  --line: #E8E4DC;          /* hairlines, warm */
+  --on-aqua: #13201F;       /* text on aqua = ink (9.4:1) */
+  --on-deep: #FFFFFF;       /* text on aqua-deep */
+  --danger: #B4493C;        /* "Again" / errors, used sparingly */
+
+  /* ---------- Typography ---------- */
+  --font-display: "Manrope", "Inter", system-ui, -apple-system, sans-serif; /* headings, German words, numbers */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;    /* UI, body */
+
+  /* size / line-height / tracking / weight — rounded to the 4pt grid */
+  --t-display: 48px;  --lh-display: 52px;  --tr-display: -0.035em; --w-display: 700; /* Manrope: German word hero */
+  --t-title-1: 34px;  --lh-title-1: 40px;  --tr-title-1: -0.03em;  --w-title-1: 700; /* Manrope: screen titles */
+  --t-title-2: 24px;  --lh-title-2: 30px;  --tr-title-2: -0.02em;  --w-title-2: 700; /* Manrope: section heads */
+  --t-title-3: 18px;  --lh-title-3: 24px;  --tr-title-3: -0.01em;  --w-title-3: 600; /* Inter: card titles */
+  --t-body: 17px;     --lh-body: 26px;     --tr-body: -0.011em;    /* Inter 400 */
+  --t-callout: 15px;  --lh-callout: 22px;  --tr-callout: -0.006em;  /* Inter 400/500 */
+  --t-caption: 13px;  --lh-caption: 18px;  --tr-caption: 0.005em;  /* sans 500 */
+  --t-overline: 11px; --lh-overline: 16px; --tr-overline: 0.12em;  /* sans 600 uppercase */
+  --t-numeral: 44px;                                                /* Manrope 700 tabular: stats */
+
+  /* ---------- Space (4pt grid) ---------- */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
+  --gutter: 24px;           /* screen side padding on phone */
+
+  /* ---------- Shape ---------- */
+  --r-sm: 10px;   /* chips, inputs */
+  --r-md: 16px;   /* buttons, small cards */
+  --r-lg: 24px;   /* cards, photos */
+  --r-xl: 32px;   /* sheets */
+  --r-full: 999px;
+
+  /* ---------- Elevation (one soft family) ---------- */
+  --shadow-1: 0 1px 2px rgba(19, 32, 31, .05), 0 2px 8px rgba(19, 32, 31, .04);
+  --shadow-2: 0 2px 4px rgba(19, 32, 31, .04), 0 12px 32px rgba(19, 32, 31, .08);
+  --shadow-photo: 0 1px 2px rgba(19, 32, 31, .06), 0 10px 24px -6px rgba(19, 32, 31, .18);
+
+  /* ---------- Icons (Phosphor) ---------- */
+  --icon-ui: 24px;          /* regular weight, all UI controls */
+  --icon-feature: 28px;     /* duotone, inside a 48px aqua-soft tile */
+  --icon-tile: 48px;
+
+  /* ---------- Images ---------- */
+  --img-ratio: 4 / 3;       /* every word / scenario photo */
+  --img-radius: var(--r-lg);
+
+  /* ---------- Motion ---------- */
+  --ease-out: cubic-bezier(.22, 1, .36, 1);       /* most things */
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1); /* pops, splash, ring end */
+  --d-1: 120ms;   /* press */
+  --d-2: 220ms;   /* state change */
+  --d-3: 420ms;   /* card enter */
+  --d-4: 900ms;   /* ring fill */
+  --press-scale: .97;
+}
+
+/* ---------- Dark mode ---------- */
+:root[data-theme="dark"] {
+  --aqua: #85CED1;          /* same brand colour; reads beautifully on dark */
+  --aqua-soft: #16292A;     /* deep teal wash for cards */
+  --aqua-deep: #85CED1;     /* primary button becomes aqua … */
+  --aqua-deeper: #6FBFC3;
+  --on-deep: #0F1414;       /* … with ink text, never white */
+  --ink: #ECEFEE;
+  --ink-2: #A3AFAD;
+  --ink-3: #6B7775;
+  --paper: #0F1414;
+  --surface: #171D1D;
+  --line: #243030;
+  --on-aqua: #0F1414;
+  --danger: #E08A7E;
+  --shadow-1: 0 1px 2px rgba(0,0,0,.4);
+  --shadow-2: 0 12px 32px rgba(0,0,0,.45);
+  --shadow-photo: 0 10px 24px -6px rgba(0,0,0,.6);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --aqua-soft: #16292A; --aqua-deep: #85CED1; --aqua-deeper: #6FBFC3; --on-deep: #0F1414;
+    --ink: #ECEFEE; --ink-2: #A3AFAD; --ink-3: #6B7775; --paper: #0F1414; --surface: #171D1D;
+    --line: #243030; --on-aqua: #0F1414; --danger: #E08A7E;
+    --shadow-1: 0 1px 2px rgba(0,0,0,.4); --shadow-2: 0 12px 32px rgba(0,0,0,.45);
+    --shadow-photo: 0 10px 24px -6px rgba(0,0,0,.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --d-1: 0ms; --d-2: 0ms; --d-3: 0ms; --d-4: 0ms; }
+}

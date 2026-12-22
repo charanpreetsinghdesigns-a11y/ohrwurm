@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ohrwurm — Style guide v1</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/phosphor/regular/style.css">
+<link rel="stylesheet" href="vendor/phosphor/duotone/style.css">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font: 400 var(--t-body)/var(--lh-body) var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    transition: background var(--d-2) var(--ease-out), color var(--d-2) var(--ease-out);
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: var(--s-7) var(--gutter) var(--s-9); }
+
+  /* ---- type roles ---- */
+  .display  { font: var(--w-display) var(--t-display)/var(--lh-display) var(--font-display); letter-spacing: var(--tr-display); }
+  .title-1  { font: var(--w-title-1) var(--t-title-1)/var(--lh-title-1) var(--font-display); letter-spacing: var(--tr-title-1); text-wrap: balance; }
+  .display, .title-2 { text-wrap: balance; }
+  .display { font-size: clamp(36px, 12.5vw, var(--t-display)); line-height: 1.08; }
+  [lang="de"] { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+  section > header p, .mast p { text-wrap: pretty; }
+  .title-2  { font: var(--w-title-2) var(--t-title-2)/var(--lh-title-2) var(--font-display); letter-spacing: var(--tr-title-2); }
+  .title-3  { font: var(--w-title-3) var(--t-title-3)/var(--lh-title-3) var(--font-sans); letter-spacing: var(--tr-title-3); }
+  .body     { font: 400 var(--t-body)/var(--lh-body) var(--font-sans); }
+  .callout  { font: 400 var(--t-callout)/var(--lh-callout) var(--font-sans); }
+  .caption  { font: 500 var(--t-caption)/var(--lh-caption) var(--font-sans); letter-spacing: var(--tr-caption); color: var(--ink-2); }
+  .overline { font: 600 var(--t-overline)/var(--lh-overline) var(--font-sans); letter-spacing: var(--tr-overline); text-transform: uppercase; color: var(--ink-2); }
+  .numeral  { font: 700 var(--t-numeral)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+  body { letter-spacing: var(--tr-body); font-feature-settings: "cv11", "ss01"; }
+  em.soft { font-style: normal; color: var(--ink-2); }
+  a { color: var(--aqua-deep); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+  /* ---- page header ---- */
+  .mast { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-4); margin-bottom: var(--s-8); }
+  .mast .display { margin-top: var(--s-3); }
+  .mast p { margin-top: var(--s-4); color: var(--ink-2); max-width: 30ch; }
+  .theme { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-full); padding: 3px; box-shadow: var(--shadow-1); flex-shrink: 0; }
+  .theme button { border: 0; background: none; color: var(--ink-2); width: 36px; height: 32px; border-radius: var(--r-full); cursor: pointer; display: grid; place-items: center; font-size: 18px; transition: background var(--d-2), color var(--d-2); }
+  .theme button[aria-pressed="true"] { background: var(--aqua); color: var(--on-aqua); }
+
+  /* ---- sections ---- */
+  section { padding-top: var(--s-7); margin-top: var(--s-7); border-top: 1px solid var(--line); }
+  section > header { margin-bottom: var(--s-6); }
+  section > header .title-1 { margin-top: var(--s-2); }
+  section > header p { margin-top: var(--s-3); color: var(--ink-2); max-width: 52ch; }
+  h3.sub { margin: var(--s-6) 0 var(--s-4); }
+
+  /* ---- colour ---- */
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-3); }
+  .sw { background: var(--surface); border-radius: var(--r-md); box-shadow: var(--shadow-1); overflow: hidden; }
+  .sw .chip { height: 72px; display: flex; align-items: flex-end; padding: var(--s-3); font: 500 13px/1 var(--font-sans); }
+  .sw .meta { padding: var(--s-3); }
+  .sw .meta b { display: block; font: 600 15px/20px var(--font-sans); }
+  .sw .meta code { font: 500 12px/18px ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink-2); }
+  .sw .meta p { margin-top: 4px; }
+  .rules { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); margin-top: var(--s-5); }
+  .rule { border-radius: var(--r-md); padding: var(--s-4); background: var(--surface); box-shadow: var(--shadow-1); }
+  .rule .demo { display: flex; gap: var(--s-2); margin: var(--s-3) 0; flex-wrap: wrap; }
+  .rule .demo span { padding: 8px 14px; border-radius: var(--r-sm); font: 600 15px/20px var(--font-sans); }
+  .rule .verdict { display: flex; align-items: center; gap: 6px; }
+  .rule .verdict i { font-size: 18px; }
+  .ok i { color: var(--aqua-deep); }
+  .no i { color: var(--danger); }
+  .strike { position: relative; }
+  .strike::after { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; height: 1.5px; background: var(--danger); transform: rotate(-8deg); }
+
+  /* ---- type specimen ---- */
+  .scale { display: grid; gap: 0; }
+  .scale .row { display: grid; grid-template-columns: 128px 1fr; gap: var(--s-4); align-items: baseline; padding: var(--s-4) 0; border-bottom: 1px solid var(--line); }
+  .scale .row:last-child { border-bottom: 0; }
+  .scale .row .caption { line-height: 16px; }
+  .scale .row .caption span { display: block; color: var(--ink-3); font-weight: 400; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); margin-bottom: var(--s-5); }
+  .pair .card { padding: var(--s-5); }
+  .pair .big { font-size: 64px; line-height: 1; margin: var(--s-3) 0; }
+
+  /* ---- icons ---- */
+  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: var(--s-2); }
+  .ico { display: grid; justify-items: center; gap: var(--s-2); padding: var(--s-4) var(--s-2); border-radius: var(--r-md); }
+  .ico i { font-size: var(--icon-ui); }
+  .ico .caption { font-size: 11px; line-height: 14px; }
+  .grid-demo { position: relative; width: 24px; height: 24px; outline: 1px dashed var(--line); outline-offset: 0; display: grid; place-items: center; }
+  .feat { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--s-4); }
+  .feat .f { display: grid; gap: var(--s-3); }
+  .tile {
+    width: var(--icon-tile); height: var(--icon-tile); border-radius: 14px;
+    background: var(--aqua-soft); display: grid; place-items: center;
+    color: var(--aqua-deep);
+  }
+  :root[data-theme="dark"] .tile { color: var(--aqua); }
+  .tile i { font-size: var(--icon-feature); }
+  .ph-duotone::before { color: var(--aqua); opacity: 1 !important; }
+  :root[data-theme="dark"] .ph-duotone::before { color: var(--aqua); opacity: .35 !important; }
+
+  /* ---- buttons ---- */
+  .btns { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
+  .btn {
+    -webkit-tap-highlight-color: transparent; appearance: none; border: 0; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+    height: 52px; padding: 0 var(--s-5); border-radius: var(--r-md);
+    font: 600 16px/1 var(--font-sans); letter-spacing: -0.005em;
+    transition: transform var(--d-1) var(--ease-out), background var(--d-2) var(--ease-out), box-shadow var(--d-2);
+  }
+  .btn i { font-size: 20px; }
+  .btn:active { transform: scale(var(--press-scale)); }
+  .btn-primary { background: var(--aqua-deep); color: var(--on-deep); }
+  .btn-primary:active { background: var(--aqua-deeper); }
+  .btn-secondary { background: var(--aqua-soft); color: var(--aqua-deep); }
+  :root[data-theme="dark"] .btn-secondary { color: var(--aqua); }
+  .btn-quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .btn-text { background: none; color: var(--aqua-deep); padding: 0 var(--s-2); height: 44px; }
+  .btn[disabled] { background: var(--line); color: var(--ink-3); cursor: default; transform: none; box-shadow: none; }
+  .btn-icon { width: 52px; padding: 0; border-radius: var(--r-full); }
+  .btn-icon i { font-size: var(--icon-ui); }
+  .btn-sm { height: 40px; padding: 0 var(--s-4); font-size: 14px; border-radius: 12px; }
+  .chip-sel { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 var(--s-4); border-radius: var(--r-full); font: 500 14px/1 var(--font-sans); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); cursor: pointer; border: 0; transition: background var(--d-2), box-shadow var(--d-2); }
+  .chip-sel[aria-pressed="true"] { background: var(--aqua); box-shadow: none; color: var(--on-aqua); }
+  .btn-label { display: grid; gap: var(--s-2); justify-items: start; }
+
+  /* ---- cards ---- */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); }
+  .card { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-1); padding: var(--s-5); }
+  .card.soft { background: var(--aqua-soft); box-shadow: none; }
+  .card .title-3 { margin-top: var(--s-4); }
+  .card p.callout { color: var(--ink-2); margin-top: var(--s-1); }
+  .card .foot { display: flex; justify-content: space-between; align-items: center; margin-top: var(--s-5); }
+
+  /* ---- progress: ring + streak ---- */
+  .today { display: grid; grid-template-columns: auto 1fr; gap: var(--s-6); align-items: center; }
+  .ring { position: relative; width: 168px; height: 168px; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+  .ring .track { stroke: var(--aqua-soft); }
+  .ring .fill { stroke: var(--aqua); transition: stroke-dashoffset var(--d-4) var(--ease-out); filter: drop-shadow(0 0 0 transparent); }
+  .ring.done .fill { animation: glow 1.2s var(--ease-out); }
+  @keyframes glow { 40% { filter: drop-shadow(0 0 8px var(--aqua)); } }
+  .ring .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring .center .numeral { font-size: 40px; }
+  .ring .center .caption { margin-top: 4px; }
+  .streak { display: flex; align-items: center; gap: var(--s-4); }
+  .streak .n { display: flex; align-items: baseline; gap: var(--s-2); }
+  .streak .n .title-3 { margin: 0; }
+  .week { display: flex; gap: 6px; margin-top: var(--s-3); }
+  .week span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 600 11px/1 var(--font-sans); color: var(--ink-2); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+  .week span.on { background: var(--aqua); color: var(--on-aqua); box-shadow: none; }
+  .week span.rest { box-shadow: inset 0 0 0 1.5px var(--aqua); background: transparent; color: var(--ink-2); }
+  .week span.today { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .stack > * + * { margin-top: var(--s-5); }
+
+  /* ---- vocab card ---- */
+  .vocab { max-width: 380px; margin: 0 auto; background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-2); padding: var(--s-3) var(--s-3) var(--s-5); position: relative; overflow: hidden; }
+  .photo { position: relative; aspect-ratio: var(--img-ratio); border-radius: var(--img-radius); overflow: hidden; box-shadow: var(--shadow-photo); background: var(--aqua-soft); }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.02); transition: transform 1.2s var(--ease-out), opacity var(--d-3); opacity: 0; }
+  .photo img.ready { opacity: 1; transform: scale(1); }
+  .credit { margin: var(--s-2) var(--s-2) 0; font: 400 11px/16px var(--font-sans); color: var(--ink-3); }
+  .credit a { color: inherit; }
+  .vocab .body-in { padding: var(--s-4) var(--s-3) 0; }
+  .wordrow { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-3); margin-top: var(--s-2); }
+  .article { font: 500 17px/1 var(--font-sans); color: var(--ink-2); margin-right: 6px; }
+  .vocab .display { font-size: 44px; line-height: 48px; }
+  .gloss { margin-top: var(--s-2); color: var(--ink-2); }
+  .gloss b { color: var(--ink); font-weight: 500; }
+  .example { margin-top: var(--s-5); padding: var(--s-4); border-radius: var(--r-md); background: var(--aqua-soft); }
+  .example .de { font: 700 22px/28px var(--font-display); letter-spacing: -0.02em; }
+  .example .en { margin-top: 2px; color: var(--ink-2); }
+  .example .src { margin-top: var(--s-3); font: 400 11px/16px var(--font-sans); color: var(--ink-2); }
+  .example .src a { color: inherit; }
+  .rate { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-2); margin-top: var(--s-5); }
+  .rate .btn { height: 60px; flex-direction: column; gap: 3px; padding: 0; font-size: 15px; position: relative; }
+  .rate .btn small { font: 500 11px/1 var(--font-sans); opacity: .75; }
+  .rate .again { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--ink); }
+  .rate .hard { background: var(--aqua-soft); color: var(--ink); }
+  .rate .good { background: var(--aqua-deep); color: var(--on-deep); }
+  .rate .easy { background: var(--aqua); color: var(--on-aqua); }
+  :root[data-theme="dark"] .rate .easy { background: transparent; color: var(--aqua); box-shadow: inset 0 0 0 1.5px var(--aqua); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rate .easy { background: transparent; color: var(--aqua); box-shadow: inset 0 0 0 1.5px var(--aqua); } }
+  .vocab.correct .photo::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--aqua); border-radius: inherit; animation: fadeRing 900ms var(--ease-out) forwards; }
+  @keyframes fadeRing { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+  .vocab.enter { animation: cardIn var(--d-3) var(--ease-out); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+
+  /* ---- splash ---- */
+  .splash { position: fixed; pointer-events: none; z-index: 50; left: 0; top: 0; }
+  .splash .ringfx { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid var(--aqua); animation: ripple 700ms var(--ease-out) forwards; }
+  .splash .ringfx.r2 { animation-delay: 90ms; border-width: 1.5px; }
+  .splash .drop { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50% 50% 50% 0; background: var(--aqua); animation: drop 640ms var(--ease-out) forwards; }
+  @keyframes ripple { from { transform: scale(.4); opacity: 1; } to { transform: scale(7); opacity: 0; } }
+  @keyframes drop { from { transform: translate(0,0) rotate(var(--rot)) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(.3); opacity: 0; } }
+
+  /* ---- tokens table / apis ---- */
+  .tbl { width: 100%; border-collapse: collapse; }
+  .tbl th { text-align: left; font: 600 11px/16px var(--font-sans); letter-spacing: var(--tr-overline); text-transform: uppercase; color: var(--ink-2); padding: 0 var(--s-3) var(--s-3) 0; border-bottom: 1px solid var(--line); }
+  .tbl td { padding: var(--s-4) var(--s-3) var(--s-4) 0; border-bottom: 1px solid var(--line); vertical-align: top; font: 400 15px/22px var(--font-sans); }
+  .tbl td:first-child { font-weight: 600; white-space: nowrap; }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: var(--r-full); font: 600 12px/20px var(--font-sans); white-space: nowrap; }
+  .pill.free { background: var(--aqua-soft); color: var(--aqua-deep); }
+  :root[data-theme="dark"] .pill.free { color: var(--aqua); }
+  .pill.key { background: var(--ink); color: var(--paper); }
+  .tokgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s-5) var(--s-4); }
+  .tok b { display: block; font: 600 15px/20px var(--font-sans); margin-bottom: var(--s-2); }
+  .tok code { display: block; font: 500 12px/20px ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink-2); }
+  .radii { display: flex; gap: var(--s-3); flex-wrap: wrap; }
+  .radii div { width: 56px; height: 56px; background: var(--aqua-soft); box-shadow: inset 0 0 0 1.5px var(--aqua); }
+  .motion-demo { display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap; }
+  .note { margin-top: var(--s-5); padding: var(--s-4); border-radius: var(--r-md); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); font: 400 15px/22px var(--font-sans); }
+  .note b { color: var(--ink); }
+
+  @media (max-width: 560px) {
+    .wrap { padding-top: var(--s-6); }
+    .mast { flex-direction: column-reverse; }
+    .rules, .cards, .pair { grid-template-columns: 1fr; }
+    .today { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    .today .streak { justify-content: center; }
+    .today .week { justify-content: center; }
+    .scale .row { grid-template-columns: 1fr; gap: var(--s-2); }
+    .tbl, .tbl tbody, .tbl tr, .tbl td { display: block; }
+    .tbl thead { display: none; }
+    .tbl tr { padding: var(--s-4) 0; border-bottom: 1px solid var(--line); }
+    .tbl td { border: 0; padding: 2px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== Masthead ===== -->
+  <div class="mast">
+    <div>
+      <div class="overline">Ohrwurm · Style guide · v1 draft</div>
+      <h1 class="display">Ruhig. Klar. <em class="soft">Ein bisschen süchtig.</em></h1>
+      <p class="body">Calm, clear, a little addictive. A small set of rules so every screen feels like one premium app.</p>
+    </div>
+    <div class="theme" role="group" aria-label="Theme">
+      <button data-t="light" aria-label="Light"><i class="ph ph-sun"></i></button>
+      <button data-t="auto" aria-label="System"><i class="ph ph-circle-half"></i></button>
+      <button data-t="dark" aria-label="Dark"><i class="ph ph-moon"></i></button>
+    </div>
+  </div>
+
+  <!-- ===== Vocab card first: the hero ===== -->
+  <section style="border-top:0;margin-top:0;padding-top:0">
+    <header>
+      <div class="overline">01 — The vocab card</div>
+      <h2 class="title-1">One word, one photo, one sentence</h2>
+      <p class="body">A real photo is found by searching the English meaning. Tap the speaker to hear it. Rate yourself, and spaced repetition (FSRS) picks when you see it again. Try <b>Good</b>.</p>
+    </header>
+
+    <article class="vocab" id="vocab">
+      <div class="photo">
+        <img id="photo" alt="A cup of coffee on a café table in Berlin"
+             src="img/words/kaffee.jpg">
+      </div>
+      <p class="credit">Photo: Edward · CC0 · <a href="https://commons.wikimedia.org/wiki/File:Cup_of_coffee_in_Caf%C3%A9_Butter_-_Prenzlauer_Berg,_Berlin.jpg" target="_blank" rel="noopener">Wikimedia Commons</a></p>
+
+      <div class="body-in">
+        <div class="overline">Noun · A1 · Im Café</div>
+        <div class="wordrow">
+          <div><span class="article">der</span><span class="display" lang="de">Kaffee</span></div>
+          <button class="btn btn-secondary btn-icon" id="say" aria-label="Hear it"><i class="ph ph-speaker-high"></i></button>
+        </div>
+        <p class="gloss callout"><b>coffee</b> · plural die Kaffees</p>
+
+        <div class="example">
+          <div class="de">Kaffee, bitte.</div>
+          <div class="en callout">Coffee, please.</div>
+          <div class="src">Sentence <a href="https://tatoeba.org/en/sentences/show/11734033" target="_blank" rel="noopener">#11734033</a> by Adelpa · Tatoeba · CC BY 2.0 FR</div>
+        </div>
+
+        <div class="rate">
+          <button class="btn again" data-r="again">Again<small>1 min</small></button>
+          <button class="btn hard" data-r="hard">Hard<small>6 min</small></button>
+          <button class="btn good" data-r="good">Good<small>1 day</small></button>
+          <button class="btn easy" data-r="easy">Easy<small>4 days</small></button>
+        </div>
+      </div>
+    </article>
+    <p class="note"><b>Image rules.</b> Every photo is 4:3 with 24px corners and the same soft shadow. It fades in with a 2% settle. The credit sits under the photo in 11px grey, never on top of it.</p>
+  </section>
+
+  <!-- ===== Today: ring + streak ===== -->
+  <section>
+    <header>
+      <div class="overline">02 — Today</div>
+      <h2 class="title-1">A ring to close, a streak to keep</h2>
+      <p class="body">The daily goal is five minutes, and the ring fills with aqua. The streak forgives: you get two rest days a week, and a missed day never shows a broken streak.</p>
+    </header>
+    <div class="today">
+      <div class="ring" id="ring">
+        <svg viewBox="0 0 168 168">
+          <circle class="track" cx="84" cy="84" r="70" fill="none" stroke-width="16"/>
+          <circle class="fill" id="ringFill" cx="84" cy="84" r="70" fill="none" stroke-width="16" stroke-linecap="round"
+                  stroke-dasharray="439.8" stroke-dashoffset="439.8"/>
+        </svg>
+        <div class="center"><div class="numeral" id="ringNum">3</div><div class="caption">of 5 min</div></div>
+      </div>
+      <div class="stack">
+        <div>
+          <div class="streak">
+            <div class="tile"><i class="ph-duotone ph-drop"></i></div>
+            <div style="text-align:left">
+              <div class="n"><span class="numeral">12</span><span class="title-3">day streak</span></div>
+              <div class="caption" style="margin-top:6px">2 rest days left this week</div>
+            </div>
+          </div>
+          <div class="week" aria-label="This week">
+            <span class="on">M</span><span class="on">T</span><span class="rest">W</span><span class="on">T</span><span class="on today">F</span><span>S</span><span>S</span>
+          </div>
+        </div>
+        <div class="btns">
+          <button class="btn btn-primary" id="finish"><i class="ph ph-play"></i>Start 4-min session</button>
+        </div>
+        <p class="caption">Tap it to see the ring close.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Colour ===== -->
+  <section>
+    <header>
+      <div class="overline">03 — Colour</div>
+      <h2 class="title-1">One colour, used with restraint</h2>
+      <p class="body">Aqua Splash is the only colour. Everything else is warm paper and blue-green ink.</p>
+    </header>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:#85CED1;color:#13201F">Aa</div><div class="meta"><b>aqua</b><code>#85CED1</code><p class="caption">Highlights, progress, selected, celebrations</p></div></div>
+      <div class="sw"><div class="chip" style="background:#EAF6F6;color:#2A6C6F">Aa</div><div class="meta"><b>aqua-soft</b><code>#EAF6F6</code><p class="caption">Card backgrounds, ring track</p></div></div>
+      <div class="sw"><div class="chip" style="background:#2A6C6F;color:#FFFFFF">Aa · 6.1:1</div><div class="meta"><b>aqua-deep</b><code>#2A6C6F</code><p class="caption">Primary buttons, links. AA with white</p></div></div>
+      <div class="sw"><div class="chip" style="background:#13201F;color:#FAF8F4">Aa · 15.8:1</div><div class="meta"><b>ink</b><code>#13201F</code><p class="caption">Text. Secondary #5C6B6A</p></div></div>
+      <div class="sw"><div class="chip" style="background:#FAF8F4;color:#13201F;box-shadow:inset 0 -1px 0 #E8E4DC">Aa</div><div class="meta"><b>paper</b><code>#FAF8F4</code><p class="caption">Warm off-white background</p></div></div>
+    </div>
+
+    <h3 class="title-3 sub">Dark mode</h3>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:#0F1414;color:#ECEFEE">Aa</div><div class="meta"><b>paper</b><code>#0F1414</code></div></div>
+      <div class="sw"><div class="chip" style="background:#16292A;color:#85CED1">Aa</div><div class="meta"><b>aqua-soft</b><code>#16292A</code></div></div>
+      <div class="sw"><div class="chip" style="background:#85CED1;color:#0F1414">Aa · 10.4:1</div><div class="meta"><b>primary</b><code>#85CED1 + ink</code><p class="caption">Aqua button, dark text</p></div></div>
+      <div class="sw"><div class="chip" style="background:#ECEFEE;color:#0F1414">Aa</div><div class="meta"><b>ink</b><code>#ECEFEE</code></div></div>
+    </div>
+
+    <div class="rules">
+      <div class="rule ok">
+        <div class="overline">Do</div>
+        <div class="demo"><span style="background:#85CED1;color:#13201F">Ink on aqua</span><span style="background:#2A6C6F;color:#fff">White on deep</span><span style="background:#fff;color:#2A6C6F;box-shadow:inset 0 0 0 1px #E8E4DC">Deep on white</span></div>
+        <div class="verdict callout"><i class="ph ph-check-circle"></i>All pass WCAG AA</div>
+      </div>
+      <div class="rule no">
+        <div class="overline">Never</div>
+        <div class="demo"><span class="strike" style="background:#85CED1;color:#fff">White on aqua</span><span class="strike" style="background:#fff;color:#85CED1;box-shadow:inset 0 0 0 1px #E8E4DC">Aqua on white</span></div>
+        <div class="verdict callout"><i class="ph ph-x-circle"></i>1.8:1, unreadable</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Type ===== -->
+  <section>
+    <header>
+      <div class="overline">04 — Typography</div>
+      <h2 class="title-1">Manrope to look at, Inter to read</h2>
+      <p class="body">German words, headings and numbers use Manrope in bold with tight spacing. Everything you read or tap uses Inter. Sizes sit on a 4pt grid.</p>
+    </header>
+    <div class="pair">
+      <div class="card"><div class="overline">Display</div><div class="big" style="font-family:var(--font-display);font-weight:700;letter-spacing:-.04em">Aa Ää ß</div><div class="callout">Manrope · 600 / 700</div></div>
+      <div class="card"><div class="overline">Interface</div><div class="big" style="font-family:var(--font-sans);font-weight:500;letter-spacing:-.04em">Aa 123</div><div class="callout">Inter · 400 / 500 / 600</div></div>
+    </div>
+    <div class="scale">
+      <div class="row"><div class="caption">Display<span>Manrope 700 48/52</span></div><div class="display" lang="de">Schmetterling</div></div>
+      <div class="row"><div class="caption">Title 1<span>Manrope 700 34/40</span></div><div class="title-1">Guten Morgen</div></div>
+      <div class="row"><div class="caption">Title 2<span>Manrope 700 24/30</span></div><div class="title-2">Im Café bestellen</div></div>
+      <div class="row"><div class="caption">Title 3<span>Inter 600 18/24</span></div><div class="title-3">Today's session</div></div>
+      <div class="row"><div class="caption">Body<span>Inter 400 17/26</span></div><div class="body">Listen first, then build sentences. Short sessions, every day.</div></div>
+      <div class="row"><div class="caption">Callout<span>Inter 400 15/22</span></div><div class="callout">Coffee, please. · plural die Kaffees</div></div>
+      <div class="row"><div class="caption">Caption<span>Inter 500 13/18</span></div><div class="caption">2 rest days left this week</div></div>
+      <div class="row"><div class="caption">Overline<span>Inter 600 11/16 +12%</span></div><div class="overline">Noun · A1 · Im Café</div></div>
+      <div class="row"><div class="caption">Numeral<span>Manrope 700 44 tabular</span></div><div class="numeral">1,284</div></div>
+    </div>
+  </section>
+
+  <!-- ===== Icons ===== -->
+  <section>
+    <header>
+      <div class="overline">05 — Icons</div>
+      <h2 class="title-1">Phosphor, one grid</h2>
+      <p class="body">UI icons use the <b>regular</b> weight at 24px. Feature icons use <b>duotone</b> at 28px, filled with aqua, inside a 48px soft tile. There are no emoji and no glossy 3D icons anywhere.</p>
+    </header>
+    <h3 class="title-3 sub" style="margin-top:0">UI · regular · 24</h3>
+    <div class="icons">
+      <div class="ico"><span class="grid-demo"><i class="ph ph-house"></i></span><span class="caption">Home</span></div>
+      <div class="ico"><span class="grid-demo"><i class="ph ph-cards"></i></span><span class="caption">Words</span></div>
+      <div class="ico"><span class="grid-demo"><i class="ph ph-puzzle-piece"></i></span><span class="caption">Lab</span></div>
+      <div class="ico"><span class="grid-demo"><i class="ph ph-music-notes"></i></span><span class="caption">Musik</span></div>
+      <div class="ico"><span class="grid-demo"><i class="ph ph-user-circle"></i></span><span class="caption">Du</span></div>
+      <div class="ico"><span class="grid-demo"><i class="ph ph-speaker-high"></i></span><span class="caption">Hear</span></div>
+      <div class="ico"><span class="grid-demo"><i class="ph ph-gauge"></i></span><span class="caption">Slow</span></div>
+      <div class="ico"><span class="grid-demo"><i class="ph ph-eye"></i></span><span class="caption">Meaning</span></div>
+      <div class="ico"><span class="grid-demo"><i class="ph ph-microphone"></i></span><span class="caption">Record</span></div>
+      <div class="ico"><span class="grid-demo"><i class="ph ph-play"></i></span><span class="caption">Play</span></div>
+      <div class="ico"><span class="grid-demo"><i class="ph ph-check"></i></span><span class="caption">Got it</span></div>
+      <div class="ico"><span class="grid-demo"><i class="ph ph-gear-six"></i></span><span class="caption">Settings</span></div>
+    </div>
+    <h3 class="title-3 sub">Feature · duotone · 28 in 48</h3>
+    <div class="feat">
+      <div class="f"><div class="tile"><i class="ph-duotone ph-ear"></i></div><div class="callout">Listen feed</div></div>
+      <div class="f"><div class="tile"><i class="ph-duotone ph-cards"></i></div><div class="callout">Word review</div></div>
+      <div class="f"><div class="tile"><i class="ph-duotone ph-puzzle-piece"></i></div><div class="callout">Sentence lab</div></div>
+      <div class="f"><div class="tile"><i class="ph-duotone ph-music-notes"></i></div><div class="callout">Musik</div></div>
+      <div class="f"><div class="tile"><i class="ph-duotone ph-chat-circle-dots"></i></div><div class="callout">Say it</div></div>
+      <div class="f"><div class="tile"><i class="ph-duotone ph-drop"></i></div><div class="callout">Streak</div></div>
+    </div>
+  </section>
+
+  <!-- ===== Buttons ===== -->
+  <section>
+    <header>
+      <div class="overline">06 — Buttons & controls</div>
+      <h2 class="title-1">One loud button per screen</h2>
+      <p class="body">Buttons are 52px tall with 16px corners. Pressing one scales it to 97% in 120ms, with a soft haptic tick on Android.</p>
+    </header>
+    <div class="stack">
+      <div class="btns">
+        <button class="btn btn-primary">Continue<i class="ph ph-arrow-right"></i></button>
+        <button class="btn btn-secondary"><i class="ph ph-speaker-high"></i>Hear again</button>
+        <button class="btn btn-quiet">Not yet</button>
+        <button class="btn btn-text">Skip</button>
+        <button class="btn btn-primary" disabled>Done</button>
+      </div>
+      <div class="btns">
+        <button class="btn btn-secondary btn-icon" aria-label="Hear"><i class="ph ph-speaker-high"></i></button>
+        <button class="btn btn-quiet btn-icon" aria-label="Slow"><i class="ph ph-gauge"></i></button>
+        <button class="btn btn-primary btn-icon" aria-label="Play"><i class="ph ph-play"></i></button>
+        <button class="btn btn-sm btn-secondary">Small</button>
+      </div>
+      <div class="btns" id="chips">
+        <button class="chip-sel" aria-pressed="true">Für dich</button>
+        <button class="chip-sel" aria-pressed="false">Im Café</button>
+        <button class="chip-sel" aria-pressed="false">Unterwegs</button>
+        <button class="chip-sel" aria-pressed="false">Bei der Arbeit</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Cards ===== -->
+  <section>
+    <header>
+      <div class="overline">07 — Cards</div>
+      <h2 class="title-1">White cards on paper, soft cards for features</h2>
+      <p class="body">Cards are white, with 24px corners and one soft shadow, on the warm paper background. Feature cards use aqua-soft instead, with no shadow.</p>
+    </header>
+    <div class="cards">
+      <div class="card">
+        <div class="tile"><i class="ph-duotone ph-puzzle-piece"></i></div>
+        <div class="title-3">Sentence lab</div>
+        <p class="callout">Build “Ich lerne Deutsch” from tiles.</p>
+        <div class="foot"><span class="caption">3 min</span><button class="btn btn-sm btn-secondary">Start</button></div>
+      </div>
+      <div class="card soft">
+        <div class="tile" style="background:var(--surface)"><i class="ph-duotone ph-music-notes"></i></div>
+        <div class="title-3">Hallo, wie heißt du?</div>
+        <p class="callout">8 lines · on your own beat</p>
+        <div class="foot"><span class="caption">Musik</span><button class="btn btn-primary btn-icon" style="width:44px;height:44px" aria-label="Play"><i class="ph ph-play"></i></button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Space / shape / motion ===== -->
+  <section>
+    <header>
+      <div class="overline">08 — Space, shape, motion</div>
+      <h2 class="title-1">Generous and soft</h2>
+    </header>
+    <div class="tokgrid">
+      <div class="tok"><b>Space · 4pt grid</b><code>4 8 12 16 24 32 48 64 96</code><code>Screen padding 24</code></div>
+      <div class="tok"><b>Radius</b><div class="radii"><div style="border-radius:10px"></div><div style="border-radius:16px"></div><div style="border-radius:24px"></div><div style="border-radius:32px"></div></div><code>10 · 16 · 24 · 32</code></div>
+      <div class="tok"><b>Motion</b><code>press 120ms · state 220ms</code><code>card in 420ms · ring 900ms</code><code>ease-out (.22,1,.36,1)</code><code>spring (.34,1.56,.64,1)</code></div>
+      <div class="tok"><b>Feedback</b><code>haptic 10ms tap · 18ms correct</code><code>sound: soft two-note "plip"</code><code>splash: 2 ripples + 8 drops</code><code>reduced-motion respected</code></div>
+    </div>
+  </section>
+
+  <!-- ===== Free resources ===== -->
+  <section>
+    <header>
+      <div class="overline">09 — Free content sources</div>
+      <h2 class="title-1">What needs a key, and how to get it</h2>
+      <p class="body">Words, photos, sentences and definitions come from free APIs instead of being typed into the code. Results are cached on your phone, so each word is looked up once.</p>
+    </header>
+    <table class="tbl">
+      <thead><tr><th>Source</th><th>Used for</th><th>Key?</th><th>How to get it</th></tr></thead>
+      <tbody>
+        <tr><td>Wikimedia Commons</td><td>Photos (fallback)</td><td><span class="pill free">No key</span></td><td>Works now. Credit shown when the licence requires it.</td></tr>
+        <tr><td>Pexels</td><td>Photos (first choice)</td><td><span class="pill key">Free key</span></td><td>pexels.com/api → sign up → copy the key. 200 requests an hour.</td></tr>
+        <tr><td>Unsplash</td><td>Photos (optional)</td><td><span class="pill key">Free key</span></td><td>unsplash.com/developers → New application → Access Key. 50 an hour in demo. Their rules require loading photos from their servers, so these won't work offline.</td></tr>
+        <tr><td>Tatoeba</td><td>Example sentences</td><td><span class="pill free">No key</span></td><td>Works now. CC BY 2.0 FR, credited on each card.</td></tr>
+        <tr><td>Wiktionary</td><td>Definitions, plurals, genders</td><td><span class="pill free">No key</span></td><td>Works now. CC BY-SA.</td></tr>
+        <tr><td>DWDS</td><td>German word forms, frequency</td><td><span class="pill free">No key</span></td><td>Works now, with polite rate limits.</td></tr>
+        <tr><td>OpenThesaurus</td><td>Synonyms</td><td><span class="pill free">No key</span></td><td>Works now. About 60 requests a minute.</td></tr>
+        <tr><td>LanguageTool</td><td>Checking your sentences</td><td><span class="pill free">No key</span></td><td>Public API, 20 requests a minute. Your text is sent to their server.</td></tr>
+        <tr><td>DeepL API Free</td><td>Translations (optional)</td><td><span class="pill key">Free key</span></td><td>deepl.com/pro-api → API Free. Needs a card for identity checks but isn't charged. 500,000 characters a month. It can't be called from a browser directly, so it needs a small helper.</td></tr>
+        <tr><td>Web Speech API</td><td>Pronunciation</td><td><span class="pill free">Built in</span></td><td>Uses the German voice on your phone, preferring Austrian when installed.</td></tr>
+        <tr><td>FSRS (ts-fsrs)</td><td>Spaced repetition</td><td><span class="pill free">Open source</span></td><td>MIT licence, runs on the phone.</td></tr>
+      </tbody>
+    </table>
+    <p class="note"><b>Keys and .env.</b> The app is a website on your phone, so a key used inside it can be read by anyone who opens it. To keep keys out of the code, they live in <code>.env</code> on your Mac (git-ignored). A small fetch script runs there once, downloads a photo for every word and saves the photos and credits into the app. Your phone then never needs a key, and photos work offline. Words added later fall back to Wikimedia, which needs no key.</p>
+  </section>
+
+</div>
+
+<div class="splash" id="splash"></div>
+
+<script>
+  // ---- theme ----
+  const root = document.documentElement;
+  const setT = t => {
+    if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+    document.querySelectorAll('.theme button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
+    localStorage.setItem('sg-theme', t);
+  };
+  document.querySelectorAll('.theme button').forEach(b => b.onclick = () => setT(b.dataset.t));
+  setT(localStorage.getItem('sg-theme') || 'light');
+
+  // ---- photo fade-in ----
+  const img = document.getElementById('photo');
+  const ready = () => img.classList.add('ready');
+  img.complete ? ready() : img.addEventListener('load', ready);
+
+  // ---- pronunciation ----
+  function speak(text) {
+    const s = window.speechSynthesis; if (!s) return;
+    const pick = () => {
+      const v = s.getVoices().filter(v => /^de/i.test(v.lang));
+      v.sort((a, b) => (/AT/.test(b.lang) - /AT/.test(a.lang)) || (/google|premium|enhanced/i.test(b.name) - /google|premium|enhanced/i.test(a.name)));
+      return v[0];
+    };
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'de-DE'; u.rate = .9;
+    const v = pick(); if (v) u.voice = v;
+    s.cancel(); s.speak(u);
+  }
+  document.getElementById('say').onclick = () => { tick(10); speak('der Kaffee. Kaffee, bitte.'); };
+
+  // ---- feedback: haptic, sound, splash ----
+  const tick = ms => navigator.vibrate && navigator.vibrate(ms);
+  let ac;
+  function plip() {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      [[880, 0], [1320, .07]].forEach(([f, t]) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0, ac.currentTime + t);
+        g.gain.linearRampToValueAtTime(.07, ac.currentTime + t + .01);
+        g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t + .28);
+        o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .3);
+      });
+    } catch (e) {}
+  }
+  function splash(x, y) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const host = document.getElementById('splash');
+    const g = document.createElement('div'); g.style.cssText = `position:absolute;left:${x}px;top:${y}px`;
+    g.innerHTML = '<div class="ringfx"></div><div class="ringfx r2"></div>';
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + Math.random() * .4, d = 34 + Math.random() * 22;
+      const p = document.createElement('div'); p.className = 'drop';
+      p.style.setProperty('--dx', Math.cos(a) * d + 'px'); p.style.setProperty('--dy', Math.sin(a) * d + 'px');
+      p.style.setProperty('--rot', (a * 180 / Math.PI + 135) + 'deg');
+      g.appendChild(p);
+    }
+    host.appendChild(g); setTimeout(() => g.remove(), 900);
+  }
+
+  // ---- rating ----
+  const card = document.getElementById('vocab');
+  document.querySelectorAll('.rate .btn').forEach(b => b.onclick = e => {
+    const r = b.dataset.r;
+    if (r === 'good' || r === 'easy') {
+      const rc = b.getBoundingClientRect(); splash(rc.left + rc.width / 2, rc.top + rc.height / 2);
+      tick(18); plip();
+      card.classList.remove('correct'); void card.offsetWidth; card.classList.add('correct');
+    } else { tick(10); }
+    setTimeout(() => { card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter'); }, 650);
+  });
+
+  // ---- chips ----
+  document.querySelectorAll('#chips .chip-sel').forEach(c => c.onclick = () => {
+    document.querySelectorAll('#chips .chip-sel').forEach(x => x.setAttribute('aria-pressed', x === c)); tick(8);
+  });
+
+  // ---- ring ----
+  const C = 2 * Math.PI * 70, fill = document.getElementById('ringFill'), num = document.getElementById('ringNum'), ring = document.getElementById('ring');
+  const setRing = (m) => { fill.style.strokeDashoffset = C * (1 - Math.min(m, 5) / 5); };
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setRing(3); io.disconnect(); } }, { threshold: .4 });
+  io.observe(ring);
+  document.getElementById('finish').onclick = () => {
+    let m = 3; setRing(5);
+    const t = setInterval(() => { m++; num.textContent = m; if (m >= 5) clearInterval(t); }, 300);
+    setTimeout(() => {
+      ring.classList.remove('done'); void ring.offsetWidth; ring.classList.add('done');
+      const rc = ring.getBoundingClientRect(); splash(rc.left + rc.width / 2, rc.top + 8);
+      tick(18); plip();
+    }, 900);
+  };
+</script>
+</body>
+</html>
