@@ -45,6 +45,7 @@ function patterns() {
     endVerbBuilds: endVerb.length, endVerbMiss: endVerb.filter(e => e.wrong >= 1 || e.hint).length,
     translations: T.length, translationsMissed: T.filter(e => !e.ok).length, missedTranslations: uniq(T.filter(e => !e.ok).map(e => e.de)).slice(0, 5),
     listens: ls, listenShowText: lshow, writes: W.length, writeIssues: W.reduce((a, e) => a + (e.n || 0), 0), writeCats: wcats,
+    chats: recent.filter(e => e.k === "chat").length, chatFixed: recent.filter(e => e.k === "chat" && e.fix).length, chatVoice: recent.filter(e => e.k === "chat" && e.voice).length,
     said: recent.filter(e => e.k === "say").length, recorded: recent.filter(e => e.k === "rec").length,
     activeDays21: days, minutes21: mins, sessions: S.sessions, wordsMet: cards.length, solid: solidCount(),
   };
@@ -70,7 +71,11 @@ function insights(p) {
     out.push(["ear", "You lean on the text when listening", `You tapped Show text on ${pct(p.listenShowText, p.listens)}% of listening cards. Play it twice before you look. That's the skill a real conversation needs.`]);
   if (p.easy >= 8 && pct(p.easy, p.answers) >= 45)
     out.push(["lightning", "Lots of Easy taps", `${pct(p.easy, p.answers)}% Easy. If that's honest, great. If not, those words vanish for weeks and come back forgotten.`]);
-  if (p.said + p.recorded < 2 && p.answers >= 30)
+  if (p.chats >= 10 && p.chatVoice === 0)
+    out.push(["microphone", "You only type to Lena", `${p.chats} messages, none spoken. Tap the mic and say it out loud. Mistakes are fine, that's the point.`]);
+  else if (p.chats >= 10 && pct(p.chatFixed, p.chats) >= 50)
+    out.push(["chat-teardrop-text", `Lena corrects ${pct(p.chatFixed, p.chats)}% of your messages`, "Read each “Better” card out loud once before you reply."]);
+  if (p.said + p.recorded + p.chatVoice < 2 && p.answers >= 30)
     out.push(["microphone", "You're not speaking yet", "You've barely said anything out loud. Whisper counts. Two phrases a day in Say it out loud."]);
   if (!out.length) out.push(["check-circle", "No weak spot stands out", `${p.answers} answers, ${pct(p.again, p.answers)}% misses. Solid. Time to raise the bar with a tough round.`]);
   return out.slice(0, 4);
@@ -255,7 +260,7 @@ function renderCoach() {
     };
   };
   paint(rep);
-  pg.querySelector('[data-a="back"]').onclick = () => go("home");
+  pg.querySelector('[data-a="back"]').onclick = () => go("today");
   pg.querySelector('[data-a="tough"]').onclick = () => startTough();
   pg.querySelectorAll("#lvl button").forEach(b => b.onclick = () => { tick(); st.intensity = b.dataset.v; save(); renderCoach(); });
   pg.querySelectorAll("[data-w]").forEach(b => b.onclick = () => openWord(+b.dataset.w));

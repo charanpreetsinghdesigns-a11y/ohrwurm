@@ -4,11 +4,11 @@
 /* ================= storage ================= */
 const KEY = "ohrwurm-v1";
 const DEFAULTS = {
-  cards: {}, seconds: {}, wordCursor: 0, labCursor: 0, lastVisit: 0, extra: [], aiCalls: {}, log: [], coach: null,
+  cards: {}, seconds: {}, wordCursor: 0, labCursor: 0, lastVisit: 0, extra: [], aiCalls: {}, log: [], coach: null, chat: [],
   songs: null, songIdx: 0, sessions: 0,
   settings: { rate: 0.85, voiceURI: "", autoSpeak: true, apiKey: "", model: "gemini-flash-latest",
               bpm: 90, beats: 8, offset: 0, backing: "beat", trackName: "", showEn: true, slowSong: false,
-              theme: "system", goal: 5, sounds: true, haptics: true, intensity: "firm" },
+              theme: "system", goal: 5, sounds: true, haptics: true, intensity: "firm", micLang: "de-DE", speakReplies: false },
 };
 let S = load();
 function load() {
@@ -350,7 +350,7 @@ function renderHome() {
   const sub = away ? "Schön, dass du da bist. Pick up right where you left off." : due ? `${due} word${due === 1 ? "" : "s"} ready to review` : "New words are waiting";
   const p = h(`<div class="page">
     <div class="head"><div><div class="overline">${esc(date)}</div><h1 class="title-1">${greeting()}</h1><p class="callout muted">${sub}</p></div>
-      <button class="icon-btn quiet sm" data-go="me" aria-label="Settings">${I("gear-six")}</button></div>
+      <button class="icon-btn quiet sm" data-go="home" aria-label="Back to Lena">${I("x")}</button></div>
 
     <div class="card">
       <div class="today">${ringHTML()}
@@ -886,25 +886,26 @@ Return JSON: {"sentences": [{"de": string, "en": string}]}`);
 }
 
 /* ================= AI (Google Gemini, free tier) ================= */
-async function ai(prompt) {
+async function ai(prompt, opts = {}) {
   const st = S.settings;
   if (!st.apiKey) throw new Error("add your API key in Du");
   if (!navigator.onLine) throw new Error("you\u2019re offline \u2014 try again on Wi-Fi");
-  const n = S.aiCalls[today()] || 0; if (n >= 40) throw new Error("daily safety limit reached (40)");
+  const n = S.aiCalls[today()] || 0; if (n >= 300) throw new Error("daily safety limit reached (300)");
   S.aiCalls = { [today()]: n + 1 }; save();
   // If a model is busy (free tier spikes), wait a moment and fall back to lighter models.
-  const models = [...new Set([st.model, "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"])];
+  const models = [...new Set([...(opts.models || [st.model, "gemini-flash-latest"]), "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite"])];
+  const contents = Array.isArray(prompt) ? prompt : [{ role: "user", parts: [{ text: prompt }] }];
   let last = "";
   for (let k = 0; k < models.length; k++) {
     if (k) await new Promise(res => setTimeout(res, 1200 * k));
     let r, j;
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 35000); // never hang forever
     const gen = { responseMimeType: "application/json", temperature: 0.9 };
-    if (/2\.5|lite/.test(models[k])) gen.thinkingConfig = { thinkingBudget: 0 }; // faster answers
+    if (/2\.5/.test(models[k])) gen.thinkingConfig = { thinkingBudget: 0 }; // faster answers
     try {
       r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(models[k])}:generateContent`, {
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": st.apiKey }, signal: ctl.signal,
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: gen }),
+        body: JSON.stringify({ contents, generationConfig: gen, ...(opts.system ? { systemInstruction: { parts: [{ text: opts.system }] } } : {}) }),
       });
       j = await r.json();
     } catch (e) { last = e.name === "AbortError" ? "Gemini took too long to answer" : "network problem"; continue; }
@@ -920,8 +921,8 @@ async function ai(prompt) {
 }
 
 /* ================= navigation ================= */
-const TABS = [["home", "Home", "house"], ["feed", "Feed", "cards"], ["lab", "Lab", "puzzle-piece"], ["music", "Musik", "music-notes"], ["me", "Du", "user-circle"]];
-const RENDER = { home: renderHome, feed: renderFeed, lab: renderLab, music: renderMusic, me: renderMe, shadow: renderShadow, coach: renderCoach };
+const TABS = [["home", "Lena", "chat-teardrop-text"], ["feed", "Feed", "cards"], ["lab", "Lab", "puzzle-piece"], ["music", "Musik", "music-notes"], ["me", "Du", "user-circle"]];
+const RENDER = { home: renderTeacher, today: renderHome, feed: renderFeed, lab: renderLab, music: renderMusic, me: renderMe, shadow: renderShadow, coach: renderCoach };
 let cur = "home";
 const nav = document.getElementById("tabs");
 nav.innerHTML = TABS.map(([id, label, icon]) => `<button data-tab="${id}"><span class="pill">${I(icon)}</span>${label}</button>`).join("");
@@ -930,7 +931,7 @@ function go(tab) {
   if (!music.playing) speechSynthesis.cancel();
   document.querySelectorAll(".scrim, .sheet").forEach(x => x.remove());
   cur = tab;
-  const map = { shadow: "lab", coach: "home" };
+  const map = { shadow: "lab", coach: "home", today: "home" };
   nav.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.tab === (map[tab] || tab)));
   RENDER[tab](); paintMini();
 }
