@@ -914,4 +914,17 @@ document.querySelector("#mini .mpp").onclick = () => stopMusic();
 applyTheme();
 go("home");
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  // Updates: check whenever the app comes back to the front, and reload quietly when a new version takes over
+  const hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && navigator.onLine) reg.update().catch(() => {}); });
+  }).catch(() => {});
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadSW || reloading) return;
+    const busy = (typeof music !== "undefined" && music.playing) || document.querySelector(".feed .slide");
+    if (busy) { toast("New version ready. It loads next time you open Ohrwurm."); return; }
+    reloading = true; location.reload();
+  });
+}
