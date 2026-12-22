@@ -898,13 +898,17 @@ async function ai(prompt) {
   for (let k = 0; k < models.length; k++) {
     if (k) await new Promise(res => setTimeout(res, 1200 * k));
     let r, j;
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 35000); // never hang forever
+    const gen = { responseMimeType: "application/json", temperature: 0.9 };
+    if (/2\.5|lite/.test(models[k])) gen.thinkingConfig = { thinkingBudget: 0 }; // faster answers
     try {
       r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(models[k])}:generateContent`, {
-        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": st.apiKey },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.9 } }),
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": st.apiKey }, signal: ctl.signal,
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: gen }),
       });
       j = await r.json();
-    } catch (e) { last = "network problem"; continue; }
+    } catch (e) { last = e.name === "AbortError" ? "Gemini took too long to answer" : "network problem"; continue; }
+    finally { clearTimeout(timer); }
     if (r.ok) {
       const txt = (j.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("");
       try { return JSON.parse(txt.replace(/^```(json)?|```$/g, "").trim()); } catch { last = "the answer came back incomplete"; continue; }

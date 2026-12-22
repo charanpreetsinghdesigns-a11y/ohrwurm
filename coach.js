@@ -247,9 +247,11 @@ function renderCoach() {
     repEl.querySelectorAll("[data-say]").forEach(b => b.onclick = () => speak(b.dataset.say));
     repEl.querySelector('[data-a="ask"]').onclick = async e => {
       const b = e.currentTarget, m = repEl.querySelector("#askmsg");
-      b.disabled = true; b.innerHTML = `${I("sparkle")} Reading your patterns…`; m.textContent = "";
-      try { await askCoach(); tick(); renderCoach(); }
-      catch (err) { b.disabled = false; b.innerHTML = `${I("sparkle")} Try again`; m.textContent = "Couldn’t reach the coach: " + err.message; }
+      b.disabled = true; m.textContent = "";
+      const t0 = Date.now(), paintWait = () => { const sec = Math.round((Date.now() - t0) / 1000); b.innerHTML = `${I("sparkle")} Reading your patterns… ${sec ? sec + " s" : ""}`; };
+      paintWait(); const iv = setInterval(paintWait, 1000);
+      try { await askCoach(); clearInterval(iv); tick(); if (cur === "coach") renderCoach(); }
+      catch (err) { clearInterval(iv); b.disabled = false; b.innerHTML = `${I("sparkle")} Try again`; m.textContent = "Couldn’t reach the coach: " + err.message; }
     };
   };
   paint(rep);
