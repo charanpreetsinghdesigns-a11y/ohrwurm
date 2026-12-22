@@ -892,13 +892,27 @@ async function ai(prompt) {
   if (!navigator.onLine) throw new Error("you\u2019re offline \u2014 try again on Wi-Fi");
   const n = S.aiCalls[today()] || 0; if (n >= 40) throw new Error("daily safety limit reached (40)");
   S.aiCalls = { [today()]: n + 1 }; save();
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(st.model)}:generateContent`, {
-    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": st.apiKey },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.9 } }),
-  });
-  const j = await r.json();
-  if (!r.ok) throw new Error(j.error?.message || "HTTP " + r.status);
-  return JSON.parse(j.candidates[0].content.parts[0].text);
+  // If a model is busy (free tier spikes), wait a moment and fall back to lighter models.
+  const models = [...new Set([st.model, "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"])];
+  let last = "";
+  for (let k = 0; k < models.length; k++) {
+    if (k) await new Promise(res => setTimeout(res, 1200 * k));
+    let r, j;
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(models[k])}:generateContent`, {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": st.apiKey },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.9 } }),
+      });
+      j = await r.json();
+    } catch (e) { last = "network problem"; continue; }
+    if (r.ok) {
+      const txt = (j.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("");
+      try { return JSON.parse(txt.replace(/^```(json)?|```$/g, "").trim()); } catch { last = "the answer came back incomplete"; continue; }
+    }
+    last = j.error?.message || "HTTP " + r.status;
+    if (![429, 500, 503, 504, 404].includes(r.status)) break; // e.g. a wrong key: no point retrying
+  }
+  throw new Error(/high demand|overloaded|UNAVAILABLE/i.test(last) ? "Gemini is busy right now. Try again in a minute." : last);
 }
 
 /* ================= navigation ================= */
