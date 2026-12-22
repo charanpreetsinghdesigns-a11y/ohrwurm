@@ -660,152 +660,7 @@ function renderShadow() {
   mount(p);
 }
 
-/* ================= MUSIK ================= */
-const music = { playing: false, audio: null, ctx: null, beatTimer: null, start: 0, last: -1, loop: null, line: 0 };
-const song = () => S.songs[Math.min(S.songIdx, S.songs.length - 1)];
-function coverSVG(seed) {
-  const r = n => { const x = Math.sin(seed * 99.1 + n * 7.3) * 43758.5; return x - Math.floor(x); };
-  const cx = 58 + r(1) * 30, cy = 18 + r(2) * 30;
-  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">${[10, 20, 31, 43, 56, 70, 85].map((rad, k) =>
-    `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rad}" stroke-width="${(k < 2 ? 2.2 : 1.1).toFixed(1)}" opacity="${(1 - k * 0.12).toFixed(2)}"/>`).join("")}
-    <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" style="fill:var(--aqua);stroke:none"/></svg>`;
-}
-const coverHTML = (i, cls = "") => `<div class="cover ${cls}">${coverSVG(i + 1)}<div class="ct" lang="de">${esc(S.songs[i].title)}</div></div>`;
-
-function renderMusic() {
-  const st = S.settings, sg = song(), si = Math.min(S.songIdx, S.songs.length - 1);
-  const p = h(`<div class="page player">
-    <div class="head" style="margin-bottom:var(--s-4)"><div><div class="overline">Musik · ${st.backing === "track" && st.trackName ? "your track" : "built-in beat"}</div></div></div>
-    ${coverHTML(si, music.playing ? "playing" : "")}
-    <div class="np"><div><h1 class="title-2" lang="de">${esc(sg.title)}</h1><div class="caption">${st.bpm} BPM · ${sg.lines.length} lines</div></div></div>
-    <div class="prog"><div class="bar"><i id="pg" style="width:0%"></i></div><div class="times"><span class="caption" id="ln">Line 1</span><span class="caption">${sg.lines.length}</span></div></div>
-    <div class="ctrls">
-      <button class="icon-btn ${st.showEn ? "on" : ""}" id="en" aria-label="Translation">${I("translate")}</button>
-      <button class="icon-btn" id="pv" aria-label="Previous song">${I("skip-back")}</button>
-      <button class="pp" id="mplay" aria-label="Play">${I(music.playing ? "pause" : "play")}</button>
-      <button class="icon-btn" id="nx" aria-label="Next song">${I("skip-forward")}</button>
-      <button class="icon-btn ${st.slowSong ? "on" : ""}" id="sl" aria-label="Slower voice">${I("gauge")}</button></div>
-    <div class="lyrics">${sg.lines.map((l, i) => `<div class="ly" data-i="${i}"><div class="de" lang="de">${esc(l.de)}</div>${st.showEn ? `<div class="en">${esc(l.en)}</div>` : ""}</div>`).join("")}</div>
-
-    <section class="blk"><div class="sec"><h2 class="title-2">Your songs</h2></div>
-      <div class="list">${S.songs.map((s, i) => `<button class="row ${i === si ? "on" : ""}" data-s="${i}" style="width:100%;text-align:left">${coverHTML(i, "sm")}
-        <div class="tx"><b lang="de">${esc(s.title)}</b><span>${s.lines.length} lines</span></div>${i === si && music.playing ? I("waveform") : ""}</button>`).join("")}</div></section>
-
-    <details class="more" style="margin-top:var(--s-5)"><summary><div class="tile-ic" style="width:40px;height:40px;border-radius:12px">${I("music-notes", true)}</div>Backing tune${I("caret-down")}</summary><div class="in">
-      <div class="field"><label>Play over</label><select class="input" id="backing"><option value="beat">Built-in beat</option><option value="track">My karaoke / instrumental track</option></select></div>
-      <div class="field"><label>Add a track from your phone (stays on this phone)</label><input type="file" id="file" accept="audio/*"></div>
-      <div class="grid2" style="margin-top:var(--s-4)"><div class="field"><label>Tempo (BPM)</label><input class="input" type="number" id="bpm" min="50" max="180" value="${st.bpm}"></div>
-        <div class="field"><label>Beats per line</label><select class="input" id="beats"><option>4</option><option>8</option><option>16</option></select></div></div>
-      <div class="grid2" style="margin-top:var(--s-4)"><div class="field"><label>Vocals start at (s)</label><input class="input" type="number" id="offset" min="0" step="0.5" value="${st.offset}"></div>
-        <div class="field"><label>&nbsp;</label><button class="btn quiet" id="tap">Tap tempo</button></div></div>
-      <p class="caption" style="margin-top:var(--s-3)">Play your track and tap on each beat. Set \u201cVocals start at\u201d to when the singer normally starts.</p></div></details>
-
-    <details class="more"><summary><div class="tile-ic" style="width:40px;height:40px;border-radius:12px">${I("sparkle", true)}</div>Write a new song${I("caret-down")}</summary><div class="in">
-      <div class="field"><label>Topic or words to practise</label><input class="input" id="topic" placeholder="At the doctor, weil + dass, food words"></div>
-      <div class="field"><label>Feel of the tune</label><input class="input" id="feel" placeholder="Slow romantic Punjabi pop"></div>
-      <button class="btn primary wide" id="gen" style="margin-top:var(--s-4)">${I("sparkle")} Write lyrics</button>
-      <p class="caption" id="genmsg" style="margin-top:var(--s-2)">${st.apiKey ? "Uses your free Google AI Studio key." : "Add your Google AI Studio key in Du first."}</p></div></details>
-  </div>`);
-  mount(p);
-  const $ = s => p.querySelector(s);
-  $("#backing").value = st.backing; $("#beats").value = String(st.beats);
-  const set = (k, v) => { st[k] = v; save(); };
-  $("#mplay").onclick = () => { tick(); music.playing ? stopMusic() : startMusic(); };
-  $("#pv").onclick = () => switchSong(-1);
-  $("#nx").onclick = () => switchSong(1);
-  $("#en").onclick = () => { set("showEn", !st.showEn); renderMusic(); };
-  $("#sl").onclick = () => { set("slowSong", !st.slowSong); $("#sl").classList.toggle("on", st.slowSong); };
-  p.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { S.songIdx = +b.dataset.s; save(); stopMusic(); renderMusic(); });
-  $("#backing").onchange = e => { set("backing", e.target.value); stopMusic(); renderMusic(); };
-  $("#bpm").onchange = e => set("bpm", Math.max(50, Math.min(180, +e.target.value || 90)));
-  $("#beats").onchange = e => set("beats", +e.target.value);
-  $("#offset").onchange = e => set("offset", Math.max(0, +e.target.value || 0));
-  $("#file").onchange = async e => { const f = e.target.files[0]; if (!f) return; await idb.put("track", f); set("trackName", f.name); set("backing", "track"); stopMusic(); renderMusic(); };
-  let taps = [];
-  $("#tap").onclick = () => { tick(6); const t = performance.now(); taps = taps.filter(x => t - x < 3000); taps.push(t);
-    if (taps.length >= 4) { const bpm = Math.round(60000 / ((taps[taps.length - 1] - taps[0]) / (taps.length - 1))); set("bpm", bpm); $("#bpm").value = bpm; } };
-  $("#gen").onclick = async () => {
-    const msg = $("#genmsg"); msg.textContent = "Writing\u2026";
-    try {
-      const knownW = metIdx().map(i => WORDS[i][0]).slice(-40).join(", ") || "ich, du, sein, haben, gehen, kommen";
-      const secs = (st.beats * 60 / st.bpm).toFixed(1);
-      const out = await ai(`You write German lyrics for a learner (level A1–A2, native Punjabi/Hindi, fluent English) to be spoken rhythmically over a backing track.
-Topic: ${$("#topic").value || "everyday life in Berlin"}. Feel: ${$("#feel").value || "calm pop"}.
-Prefer these known words: ${knownW}. Introduce at most 5 new useful words.
-Write 8 short lines, each speakable in about ${secs} seconds (roughly 5–9 words). Repeat a catchy hook line. Correct, natural German only.
-Return JSON: {"title": string, "lines": [{"de": string, "en": string}]}`);
-      if (!out.lines || !out.lines.length) throw new Error("No lines returned");
-      S.songs.push({ title: out.title || "Neues Lied", lines: out.lines.slice(0, 16) });
-      S.songIdx = S.songs.length - 1; save(); stopMusic(); renderMusic(); celebrate(document.querySelector(".player .cover"));
-    } catch (err) { msg.textContent = "Couldn\u2019t write lyrics: " + err.message; }
-  };
-  paintMusic();
-}
-function switchSong(d) { const was = music.playing; stopMusic(); S.songIdx = (S.songIdx + d + S.songs.length) % S.songs.length; save(); if (cur === "music") renderMusic(); else paintMini(); if (was) startMusic(); }
-async function startMusic() {
-  const st = S.settings; userGestured = true;
-  music.playing = true; music.last = -1; music.line = 0; paintMusic();
-  if (st.backing === "track") {
-    const blob = await idb.get("track");
-    if (!blob) { alert("Add a track first (Backing tune)."); return stopMusic(); }
-    music.audio = new Audio(URL.createObjectURL(blob)); music.audio.loop = true; music.audio.volume = 0.8;
-    await music.audio.play();
-  } else { music.ctx = new AudioContext(); music.start = music.ctx.currentTime + 0.1; scheduleBeat(); }
-  if ("mediaSession" in navigator) {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: song().title, artist: "Ohrwurm" });
-    navigator.mediaSession.setActionHandler("pause", stopMusic);
-    navigator.mediaSession.setActionHandler("nexttrack", () => switchSong(1));
-    navigator.mediaSession.setActionHandler("previoustrack", () => switchSong(-1));
-  }
-  music.loop = setInterval(tickMusic, 50);
-}
-function now() { return music.audio ? music.audio.currentTime : music.ctx ? music.ctx.currentTime - music.start : 0; }
-function tickMusic() {
-  const st = S.settings, lines = song().lines;
-  const t = now() - st.offset; if (t < 0) return;
-  const idx = Math.floor(t / (st.beats * 60 / st.bpm));
-  if (idx === music.last) return; music.last = idx;
-  music.line = idx % lines.length; paintMusic();
-  if (music.audio) music.audio.volume = 0.45;
-  speak(lines[music.line].de, st.slowSong ? 0.7 : Math.max(0.75, st.rate)).then(() => { if (music.audio) music.audio.volume = 0.8; });
-}
-function paintMusic() {
-  const lines = song().lines, i = music.line;
-  document.querySelectorAll(".ly").forEach(el => el.classList.toggle("now", music.playing && +el.dataset.i === i));
-  const nowEl = document.querySelector(".ly.now"); if (nowEl && cur === "music") nowEl.scrollIntoView({ block: "center", behavior: "smooth" });
-  const pg = document.getElementById("pg"); if (pg) pg.style.width = (music.playing ? ((i + 1) / lines.length) * 100 : 0) + "%";
-  const ln = document.getElementById("ln"); if (ln) ln.textContent = "Line " + (i + 1);
-  const pp = document.getElementById("mplay"); if (pp) { pp.innerHTML = I(music.playing ? "pause" : "play"); pp.setAttribute("aria-label", music.playing ? "Pause" : "Play"); }
-  const cv = document.querySelector(".player > .cover"); if (cv) cv.classList.toggle("playing", music.playing);
-  paintMini();
-}
-function paintMini() {
-  const m = document.getElementById("mini"), sg = song();
-  const on = music.playing && cur !== "music";
-  m.classList.toggle("on", on); document.documentElement.style.setProperty("--mini", on ? "72px" : "0px");
-  if (!on) return;
-  m.querySelector(".cv").innerHTML = coverHTML(Math.min(S.songIdx, S.songs.length - 1), "sm");
-  m.querySelector(".t").innerHTML = `<b lang="de">${esc(sg.title)}</b><span lang="de">${esc(sg.lines[music.line].de)}</span>`;
-}
-function scheduleBeat() {
-  const ctx = music.ctx, spb = 60 / S.settings.bpm; let n = 0;
-  const hit = (time, kick) => {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    if (kick) { o.frequency.setValueAtTime(120, time); o.frequency.exponentialRampToValueAtTime(40, time + 0.15); g.gain.setValueAtTime(0.5, time); g.gain.exponentialRampToValueAtTime(0.001, time + 0.2); }
-    else { o.type = "square"; o.frequency.value = 6000; g.gain.setValueAtTime(0.03, time); g.gain.exponentialRampToValueAtTime(0.001, time + 0.04); }
-    o.connect(g).connect(ctx.destination); o.start(time); o.stop(time + 0.25);
-  };
-  music.beatTimer = setInterval(() => {
-    while (music.start + n * spb / 2 < ctx.currentTime + 0.3) { const t = music.start + n * spb / 2; hit(t, n % 4 === 0 || n % 8 === 5); if (n % 2 === 1) hit(t, false); n++; }
-  }, 100);
-}
-function stopMusic() {
-  if (!music.playing && !music.audio && !music.ctx) return;
-  music.playing = false; clearInterval(music.loop); clearInterval(music.beatTimer);
-  if (music.audio) { music.audio.pause(); URL.revokeObjectURL(music.audio.src); music.audio = null; }
-  if (music.ctx) { music.ctx.close(); music.ctx = null; }
-  speechSynthesis.cancel(); paintMusic();
-}
+/* Musik lives in music.js */
 
 /* ================= DU ================= */
 function renderMe() {
@@ -922,7 +777,7 @@ async function ai(prompt, opts = {}) {
 
 /* ================= navigation ================= */
 const TABS = [["home", "Lena", "chat-teardrop-text"], ["feed", "Feed", "cards"], ["lab", "Lab", "puzzle-piece"], ["music", "Musik", "music-notes"], ["me", "Du", "user-circle"]];
-const RENDER = { home: renderTeacher, today: renderHome, feed: renderFeed, lab: renderLab, music: renderMusic, me: renderMe, shadow: renderShadow, coach: renderCoach };
+const RENDER = { home: renderTeacher, today: renderHome, song: renderSong, feed: renderFeed, lab: renderLab, music: renderMusic, me: renderMe, shadow: renderShadow, coach: renderCoach };
 let cur = "home";
 const nav = document.getElementById("tabs");
 nav.innerHTML = TABS.map(([id, label, icon]) => `<button data-tab="${id}"><span class="pill">${I(icon)}</span>${label}</button>`).join("");
@@ -931,11 +786,11 @@ function go(tab) {
   if (!music.playing) speechSynthesis.cancel();
   document.querySelectorAll(".scrim, .sheet").forEach(x => x.remove());
   cur = tab;
-  const map = { shadow: "lab", coach: "home", today: "home" };
+  const map = { shadow: "lab", coach: "home", today: "home", song: "music" };
   nav.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.tab === (map[tab] || tab)));
   RENDER[tab](); paintMini();
 }
-document.getElementById("mini").onclick = e => { if (e.target.closest(".mpp")) return; go("music"); };
+document.getElementById("mini").onclick = e => { if (e.target.closest(".mpp")) return; go("song"); };
 document.querySelector("#mini .mpp").onclick = () => stopMusic();
 applyTheme();
 go("home");

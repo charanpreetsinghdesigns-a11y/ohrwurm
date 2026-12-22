@@ -465,3 +465,34 @@ input[type="file"] { font: 400 14px/1 var(--font-sans); color: var(--ink-2); }
 .chat-in .mic.live { background: var(--danger); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
 body.typing #tabs, body.typing #mini { display: none; }
 body.typing #view { bottom: 0; }
+
+/* ---------- Musik library ---------- */
+.shelf.wk .song-card { flex: 0 0 180px; }
+.song-card .cover { box-shadow: var(--shadow-1); }
+.song-card .cover .ct { font-size: 20px; }
+.song-card .pt { margin-top: var(--s-3); font: 600 16px/22px var(--font-sans); }
+.song-card .caption { margin-top: 2px; }
+.write-card { display: flex; flex-direction: column; }
+.cover.empty { display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--line) !important; background: var(--surface); }
+.cover.empty i { font-size: 44px; color: var(--aqua-deep); }
+:root[data-theme="dark"] .cover.empty i { color: var(--aqua); }
+.write-card .btn { margin-top: var(--s-2); align-self: flex-start; }
+.cover .sung { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; box-shadow: var(--shadow-1); }
+.cover .sung i { font-size: 16px; color: var(--aqua-deep); }
+.cover.sm .sung { display: none; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.chips.taste button { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
+.chips.taste button.on { background: var(--aqua); box-shadow: none; color: var(--on-aqua); font-weight: 600; }
+.song-words { margin-top: var(--s-4); }
+.song-words button { height: auto; padding: 6px 12px; line-height: 20px; font-weight: 400; color: var(--ink-2); }
+.song-words b { color: var(--ink); font-weight: 600; }
+.lysec { margin-top: var(--s-5); }
+.lysec:first-child { margin-top: 0; }
+.player .head { display: flex; align-items: center; }
+.sync-ov { position: fixed; inset: 0; z-index: 60; background: var(--paper); display: flex; flex-direction: column; justify-content: center; gap: var(--s-4); padding: var(--s-6) var(--gutter); }
+.sync-line { font: 700 30px/36px var(--font-display); letter-spacing: -0.03em; min-height: 108px; }
+.sync-ov #tapline { height: 120px; font-size: 20px; border-radius: var(--r-xl); }
+/* cover variants: four calm colourways so songs are easy to tell apart (fixed colours, same in dark mode) */
+.cover.v1 { background: #13201F; } .cover.v1 svg circle { stroke: #85CED1; } .cover.v1 .ct { color: #FAF8F4; }
+.cover.v2 { background: #85CED1; } .cover.v2 svg circle { stroke: #13201F; stroke-opacity: .55; } .cover.v2 svg circle[style] { fill: #13201F !important; } .cover.v2 .ct { color: #13201F; }
+.cover.v3 { background: #2A6C6F; } .cover.v3 svg circle { stroke: #85CED1; } .cover.v3 .ct { color: #FFFFFF; }
