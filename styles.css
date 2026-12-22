@@ -114,8 +114,8 @@ button.card:active { transform: scale(.985); }
 .week span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 600 11px/1 var(--font-sans); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
 .week span.on { background: var(--aqua); color: var(--on-aqua); box-shadow: none; }
 .week span.rest { box-shadow: inset 0 0 0 1.5px var(--aqua); }
-.week span.today { box-shadow: inset 0 0 0 1.5px var(--ink); }
-.week span.on.today { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.week span.now { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.week span.on.now { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .today-foot { margin-top: var(--s-5); }
 .today-foot .caption { text-align: center; margin-top: var(--s-3); }
 

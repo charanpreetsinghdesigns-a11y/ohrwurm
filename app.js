@@ -82,7 +82,7 @@ function weekDots() {
     const d = new Date(mon); d.setDate(mon.getDate() + i); const k = dayKey(d);
     let cls = "";
     if (practiced(k)) cls = "on"; else if (k < t && k > first && ++missed <= 2) cls = "rest";
-    if (k === t) cls += " today";
+    if (k === t) cls += " now";
     return `<span class="${cls}" title="${k}">${l}</span>`;
   }).join("");
 }
