@@ -260,7 +260,7 @@ function renderCoach() {
     };
   };
   paint(rep);
-  pg.querySelector('[data-a="back"]').onclick = () => go("today");
+  pg.querySelector('[data-a="back"]').onclick = () => go(prevPage === "coach" ? "me" : prevPage);
   pg.querySelector('[data-a="tough"]').onclick = () => startTough();
   pg.querySelectorAll("#lvl button").forEach(b => b.onclick = () => { tick(); st.intensity = b.dataset.v; save(); renderCoach(); });
   pg.querySelectorAll("[data-w]").forEach(b => b.onclick = () => openWord(+b.dataset.w));

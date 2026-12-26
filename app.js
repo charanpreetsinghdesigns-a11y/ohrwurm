@@ -390,7 +390,7 @@ function renderHome() {
 
 /* ================= FEED + SESSION ================= */
 let feed = null; // { el, pack, session: {queue, i, total, done:{}, startSec}, step }
-const PATTERN = ["word", "word", "listen", "word", "build", "word", "phrase", "word"];
+const PATTERN = ["word", "gap", "word", "listen", "word", "pick", "build", "word", "song", "word", "write", "word", "phrase", "word"];
 function openFeed(packId) { feed = { pack: packId || null, step: 0 }; go("feed"); }
 function startSession() {
   const reviews = dueList().slice(0, 8);
@@ -398,9 +398,11 @@ function startSession() {
   while (fresh.length < Math.max(2, 9 - reviews.length) && cursor < WORDS.length) { if (!cardOf(cursor)) fresh.push(cursor); cursor++; }
   const words = shuffle(reviews).concat(fresh).slice(0, 10);
   const q = words.map(i => ({ t: "word", i }));
-  q.splice(Math.min(3, q.length), 0, { t: "listen" });
+  q.splice(Math.min(2, q.length), 0, { t: "gap" });
+  q.splice(Math.min(4, q.length), 0, { t: "pick" });
   q.splice(Math.min(7, q.length), 0, { t: "build" });
-  if (q.length > 9) q.splice(10, 0, { t: "phrase" });
+  q.splice(Math.min(10, q.length), 0, { t: "write" });
+  if (q.length > 11) q.splice(12, 0, { t: "phrase" });
   q.push({ t: "end" });
   feed = { pack: null, step: 0, session: { queue: q, total: q.length - 1, seen: 0, reviewed: 0, fresh: 0, startSec: S.seconds[today()] || 0 } };
   go("feed");
@@ -415,6 +417,10 @@ function slideFor(item) {
   if (item.t === "build") { const it = LAB[S.labCursor % LAB.length]; return buildSlide(it); }
   if (item.t === "phrase") return phraseSlide(pick(SHADOW));
   if (item.t === "drill") return drillSlide(item.d);
+  if (item.t === "gap") return gapSlide();
+  if (item.t === "pick") return pickSlide();
+  if (item.t === "write") return writeSlide();
+  if (item.t === "song") return songSlide();
   return endSlide();
 }
 function nextEndless() {
@@ -553,11 +559,13 @@ function renderFeed() {
   const ss = feed.session, pk = PACKS.find(p => p.id === feed.pack);
   const wrap = h(`<div style="position:absolute;inset:0">
     <div class="feed-top">${ss ? `<button class="icon-btn" data-a="close" aria-label="End session">${I("x")}</button><div class="bar"><i style="width:0%"></i></div>`
-      : `<div class="chip">${pk ? esc(pk.title) : "Für dich"}</div><div style="flex:1"></div>${pk ? `<button class="icon-btn" data-a="all" aria-label="All words">${I("x")}</button>` : ""}`}</div>
+      : `<button class="chip" data-a="menu">${pk ? esc(pk.title) : "Für dich"} ${I("caret-down")}</button><div style="flex:1"></div>${pk ? `<button class="icon-btn" data-a="all" aria-label="All words">${I("x")}</button>` : `<button class="icon-btn" data-a="session" aria-label="Start a 4-minute session">${I("timer")}</button>`}`}</div>
     <div class="feed"></div></div>`);
   feed.el = wrap.querySelector(".feed");
   mount(wrap);
-  const ca = wrap.querySelector('[data-a="close"]'); if (ca) ca.onclick = () => go("home");
+  const ca = wrap.querySelector('[data-a="close"]'); if (ca) ca.onclick = () => { feed = null; go("feed"); };
+  const mb = wrap.querySelector('[data-a="menu"]'); if (mb) mb.onclick = () => feedMenu();
+  const sb = wrap.querySelector('[data-a="session"]'); if (sb) sb.onclick = () => startSession();
   const aa = wrap.querySelector('[data-a="all"]'); if (aa) aa.onclick = () => openFeed(null);
   observer = new IntersectionObserver(entries => {
     for (const e of entries) {
@@ -576,6 +584,21 @@ function renderFeed() {
   else addSlides(6);
   paintProgress();
 }
+function feedMenu() {
+  const sh = sheet(`<div class="overline">Feed</div><h2 class="title-2" style="margin-top:4px">What do you want to practise?</h2>
+    <div class="list menu-list" style="margin-top:var(--s-4)">
+      <button class="row" data-p=""><div class="tile-ic sm">${I("sparkle", true)}</div><div class="tx"><b>Für dich</b><span>A mix of everything</span></div></button>
+      ${PACKS.map(pk => `<button class="row" data-p="${pk.id}"><div class="tile-ic sm">${I(pk.icon, true)}</div><div class="tx"><b lang="de">${esc(pk.title)}</b><span>${esc(pk.en)} · ${pk.words.length} words</span></div></button>`).join("")}
+    </div>
+    <div class="sec" style="margin-top:var(--s-5)"><h3 class="title-3">More</h3></div>
+    <div class="list menu-list">
+      <button class="row" data-go="music"><div class="tile-ic sm">${I("music-notes", true)}</div><div class="tx"><b>Songs</b><span>This week's songs and your library</span></div>${I("caret-right")}</button>
+      <button class="row" data-go="lab"><div class="tile-ic sm">${I("puzzle-piece", true)}</div><div class="tx"><b>Sentence lab</b><span>Word order, and write your own</span></div>${I("caret-right")}</button>
+      <button class="row" data-go="shadow"><div class="tile-ic sm">${I("chat-circle-dots", true)}</div><div class="tx"><b>Say it out loud</b><span>Record yourself</span></div>${I("caret-right")}</button>
+    </div>`);
+  sh.el.querySelectorAll("[data-p]").forEach(b => b.onclick = () => openFeed(b.dataset.p || null));
+  sh.el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+}
 function addSlides(n) { for (let k = 0; k < n; k++) { const s = slideFor(nextEndless()); feed.el.appendChild(s); observer.observe(s); } }
 
 /* ================= LAB ================= */
@@ -583,7 +606,8 @@ let labIdx = Math.min(S.labCursor, LAB.length - 1);
 function renderLab() {
   const it = LAB[labIdx];
   const p = h(`<div class="page">
-    <div class="head"><div><div class="overline">Sentence lab · ${labIdx + 1} of ${LAB.length}</div><h1 class="title-1">Where does the verb go?</h1></div></div>
+    <div class="head"><div><div class="overline">Sentence lab · ${labIdx + 1} of ${LAB.length}</div><h1 class="title-1">Where does the verb go?</h1></div>
+      <button class="icon-btn quiet sm" id="labx" aria-label="Back to feed">${I("x")}</button></div>
     <div class="steps">${LAB.map((_, i) => `<i class="${i === labIdx ? "cur" : i < S.labCursor ? "on" : ""}"></i>`).join("")}</div>
     <div class="card" id="lb" style="margin-top:var(--s-5)"></div>
     <div class="lab-foot"><button class="icon-btn quiet" id="prev" aria-label="Previous">${I("caret-left")}</button>
@@ -602,6 +626,7 @@ function renderLab() {
   const tb = tileBuilder(it, () => { S.labCursor = Math.max(S.labCursor, labIdx + 1); save(); });
   p.querySelector("#lb").appendChild(tb);
   p.querySelector("#hint").onclick = () => tb.hint();
+  p.querySelector("#labx").onclick = () => go("feed");
   p.querySelector("#prev").onclick = () => { labIdx = (labIdx - 1 + LAB.length) % LAB.length; renderLab(); };
   p.querySelector("#next").onclick = () => { labIdx = (labIdx + 1) % LAB.length; renderLab(); };
   p.querySelector("[data-go]").onclick = () => go("shadow");
@@ -633,7 +658,7 @@ function renderShadow() {
       <p class="callout muted">Hear it, then say it right after. On the train, whisper. Recordings stay on this phone.</p></div>
       <button class="icon-btn quiet sm" data-a="back" aria-label="Back">${I("x")}</button></div>
     <div class="list phrases" id="sl"></div></div>`);
-  p.querySelector('[data-a="back"]').onclick = () => go("home");
+  p.querySelector('[data-a="back"]').onclick = () => go("feed");
   const list = p.querySelector("#sl");
   SHADOW.forEach(([de, en], i) => {
     const r = h(`<div class="phrase"><div class="say-text" lang="de" style="font-size:20px;line-height:26px">${esc(de)}</div><p class="callout muted" style="margin-top:2px">${esc(en)}</p>
@@ -676,12 +701,19 @@ function renderMe() {
   const seg = (id, opts, val) => `<div class="seg" id="${id}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(v) === String(val) ? "on" : ""}">${l}</button>`).join("")}</div>`;
   const sw = (id, on) => `<label class="switch"><input type="checkbox" id="${id}" ${on ? "checked" : ""}><span></span></label>`;
   const p = h(`<div class="page">
-    <div class="head"><div><div class="overline">Du</div><h1 class="title-1">What you can do</h1></div></div>
+    <div class="head"><div><div class="overline">Profile</div><h1 class="title-1">What you can do</h1></div></div>
     <div class="stats">
       <div class="stat"><div class="numeral">${mins(weekSeconds())}</div><div class="caption">minutes this week</div></div>
       <div class="stat"><div class="numeral">${sk.count}</div><div class="caption">day streak</div></div>
       <div class="stat"><div class="numeral">${met}</div><div class="caption">words met</div></div>
       <div class="stat"><div class="numeral">${solid}</div><div class="caption">words that stuck</div></div></div>
+
+    <div class="list menu-list" style="margin-top:var(--s-5)">
+      <button class="row" data-go="today"><div class="tile-ic sm">${I("sun-horizon", true)}</div><div class="tx"><b>Today</b><span>Your ring, streak and word packs</span></div>${I("caret-right")}</button>
+      <button class="row" data-go="coach"><div class="tile-ic sm">${I("target", true)}</div><div class="tx"><b>Coach</b><span>How you learn, and a tough round</span></div>${I("caret-right")}</button>
+      <button class="row" data-go="music"><div class="tile-ic sm">${I("music-notes", true)}</div><div class="tx"><b>Songs</b><span>${S.songs.length} song${S.songs.length === 1 ? "" : "s"}</span></div>${I("caret-right")}</button>
+      <button class="row" data-go="lab"><div class="tile-ic sm">${I("puzzle-piece", true)}</div><div class="tx"><b>Sentence lab</b><span>${Math.min(S.labCursor, LAB.length)} of ${LAB.length} done</span></div>${I("caret-right")}</button>
+    </div>
 
     <section class="blk"><div class="sec"><h2 class="title-2">You can\u2026</h2></div>
       <div>${abilities.map(([ok, t]) => `<div class="can ${ok ? "yes" : "no"}"><span class="dot">${ok ? I("check") : ""}</span><span>${t}</span></div>`).join("")}</div></section>
@@ -712,6 +744,7 @@ function renderMe() {
       <p class="sources">Photos: Wikimedia Commons and Pexels, credited on each card. Sentences: <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR). Meanings: <a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a> (CC BY-SA). Synonyms: <a href="https://www.openthesaurus.de" target="_blank" rel="noopener">OpenThesaurus</a>. Word frequency: <a href="https://www.dwds.de" target="_blank" rel="noopener">DWDS</a>. Checking: <a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a>. Spaced repetition: FSRS (open source). Icons: Phosphor. Fonts: Manrope, Inter.</p>
       <button class="btn quiet wide" id="wipe" style="margin-top:var(--s-5)">${I("arrow-counter-clockwise")} Reset progress</button></section>
   </div>`);
+  p.querySelectorAll(".menu-list [data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
   mount(p);
   const $ = s => p.querySelector(s);
   const segs = (id, fn) => p.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => { tick(); p.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle("on", x === b)); fn(b.dataset.v); });
@@ -776,17 +809,19 @@ async function ai(prompt, opts = {}) {
 }
 
 /* ================= navigation ================= */
-const TABS = [["home", "Lena", "chat-teardrop-text"], ["feed", "Feed", "cards"], ["lab", "Lab", "puzzle-piece"], ["music", "Musik", "music-notes"], ["me", "Du", "user-circle"]];
+const TABS = [["home", "Chat", "chat-teardrop-text"], ["feed", "Feed", "cards"], ["me", "Profile", "user-circle"]];
 const RENDER = { home: renderTeacher, today: renderHome, song: renderSong, feed: renderFeed, lab: renderLab, music: renderMusic, me: renderMe, shadow: renderShadow, coach: renderCoach };
 let cur = "home";
 const nav = document.getElementById("tabs");
 nav.innerHTML = TABS.map(([id, label, icon]) => `<button data-tab="${id}"><span class="pill">${I(icon)}</span>${label}</button>`).join("");
 nav.querySelectorAll("button").forEach(b => b.onclick = () => { tick(6); if (b.dataset.tab === "feed") feed = null; go(b.dataset.tab); });
+let prevPage = "home";
 function go(tab) {
+  if (tab !== cur) prevPage = cur;
   if (!music.playing) speechSynthesis.cancel();
   document.querySelectorAll(".scrim, .sheet").forEach(x => x.remove());
   cur = tab;
-  const map = { shadow: "lab", coach: "home", today: "home", song: "music" };
+  const map = { shadow: "feed", lab: "feed", music: "feed", song: "feed", coach: "me", today: "home" };
   nav.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.tab === (map[tab] || tab)));
   RENDER[tab](); paintMini();
 }

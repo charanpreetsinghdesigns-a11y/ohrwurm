@@ -33,7 +33,8 @@ function renderMusic() {
   const st = S.settings, taste = st.taste || { genres: [], fav: "" }, wk = thisWeekSongs(), si = Math.min(S.songIdx, S.songs.length - 1);
   const p = h(`<div class="page lib">
     <div class="head"><div><div class="overline">Musik</div><h1 class="title-1">Your songs</h1>
-      <p class="callout muted">Two new German songs every week, made from the words you're learning.</p></div></div>
+      <p class="callout muted">Two new German songs every week, made from the words you're learning.</p></div>
+      <button class="icon-btn quiet sm" id="libx" aria-label="Back to feed">${I("x")}</button></div>
 
     <section class="blk" style="margin-top:var(--s-4)"><div class="sec"><h2 class="title-2">This week</h2><span class="caption">${weekKey().split("-W")[1] ? "Woche " + +weekKey().split("-W")[1] : ""}</span></div>
       <div class="shelf wk">${wk.map(([s, i]) => `<button class="pack song-card" data-open="${i}">${coverHTML(i)}<div class="pt" lang="de">${esc(s.title)}</div><div class="caption">${esc(songSub(s))}</div></button>`).join("")}
@@ -60,6 +61,7 @@ function renderMusic() {
   </div>`);
   mount(p);
   const $ = s => p.querySelector(s);
+  $("#libx").onclick = () => go("feed");
   const saveTaste = () => { st.taste = taste; save(); };
   p.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { tick(); const g = b.dataset.g; taste.genres = taste.genres.includes(g) ? taste.genres.filter(x => x !== g) : [...taste.genres, g]; b.classList.toggle("on"); saveTaste(); });
   $("#fav").onchange = e => { taste.fav = e.target.value.trim().slice(0, 200); saveTaste(); };
