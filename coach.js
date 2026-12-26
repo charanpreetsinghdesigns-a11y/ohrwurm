@@ -230,11 +230,11 @@ function renderCoach() {
   </div>`);
   const repEl = pg.querySelector("#rep");
   const paint = r => {
-    if (!st.apiKey) {
+    if (!aiOn()) {
       repEl.innerHTML = `<div class="card soft"><div class="title-3">Turn on the AI coach (free)</div>
-        <p class="callout" style="margin-top:var(--s-2)">With a free Google Gemini key, the coach reads these patterns, explains the one rule you need most (compared with Punjabi), and writes drills just for you.</p>
-        <ol class="steps-list callout"><li>Open <b>aistudio.google.com</b> with your personal Gmail.</li><li>Tap <b>Get API key</b> → <b>Create API key</b>, and copy it.</li><li>Paste it in <b>Du → AI</b>. It stays on this phone.</li></ol>
-        <button class="btn secondary" data-a="du" style="margin-top:var(--s-3)">${I("key")} Go to Du → AI</button></div>`;
+        <p class="callout" style="margin-top:var(--s-2)">With a free AI key, the coach reads these patterns, explains the one rule you need most (compared with Punjabi), and writes drills just for you.</p>
+        <ol class="steps-list callout"><li>Open <b>console.groq.com</b> and sign in with your personal Gmail.</li><li>Go to <b>API Keys</b> → <b>Create API Key</b>, and copy it.</li><li>Paste it in <b>Profile → AI</b>. It stays on this phone.</li></ol>
+        <button class="btn secondary" data-a="du" style="margin-top:var(--s-3)">${I("key")} Go to Profile → AI</button></div>`;
       repEl.querySelector('[data-a="du"]').onclick = () => go("me");
       return;
     }
@@ -248,7 +248,7 @@ function renderCoach() {
         ${r.rule.pa ? `<div class="pa"><span class="overline">In Punjabi</span>${esc(r.rule.pa)}</div>` : ""}</div>` : ""}`
       : `<p class="callout muted">Ask the coach to read your patterns. It takes about 10 seconds.</p>`) +
       `<button class="btn ${r ? "quiet" : "secondary"} wide" data-a="ask" style="margin-top:var(--s-3)">${I("sparkle")} ${r ? "Ask again" : "Ask the coach"}</button>
-       <p class="caption" style="margin-top:var(--s-2)">Sends your learning stats and practice words to Google Gemini. Nothing personal.</p><div id="askmsg" class="caption"></div>`;
+       <p class="caption" style="margin-top:var(--s-2)">Sends your learning stats and practice words to the AI (Groq or Gemini). Nothing personal.</p><div id="askmsg" class="caption"></div>`;
     repEl.querySelectorAll("[data-say]").forEach(b => b.onclick = () => speak(b.dataset.say));
     repEl.querySelector('[data-a="ask"]').onclick = async e => {
       const b = e.currentTarget, m = repEl.querySelector("#askmsg");

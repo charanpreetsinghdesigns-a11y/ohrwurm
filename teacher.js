@@ -104,7 +104,7 @@ function renderTeacher() {
       box.querySelectorAll("[data-s]").forEach(b => b.onclick = () => send(STARTERS[+b.dataset.s][2]));
     }
     msgs.forEach(m => { if (m.r === "u") box.appendChild(uBubble(m)); else { const f = fixCard(m); if (f) box.appendChild(f); box.appendChild(tBubble(m)); } });
-    if (!st.apiKey) box.appendChild(h(`<div class="notice card soft"><b>Lena needs your free Gemini key</b><p class="callout">Get it at aistudio.google.com with your personal Gmail, then paste it in Du → AI.</p></div>`));
+    if (!aiOn()) box.appendChild(h(`<div class="notice card soft"><b>Lena needs a free AI key</b><p class="callout">Get one at console.groq.com with your personal Gmail, then paste it in Profile → AI.</p></div>`));
     scroll();
   };
 

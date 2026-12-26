@@ -69,14 +69,14 @@ function renderMusic() {
   const wb = $("#weekly");
   if (wb) wb.onclick = async () => {
     const m = $("#wkmsg");
-    if (!st.apiKey) { m.textContent = "Add your free Gemini key in Du → AI first."; return; }
+    if (!aiOn()) { m.textContent = "Add a free AI key in Profile → AI first."; return; }
     if (!taste.genres.length && !taste.fav) { m.textContent = "Pick a few genres you like under Your taste first."; $(".taste").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     wb.disabled = true; const t0 = Date.now(), iv = setInterval(() => { wb.innerHTML = `${I("sparkle")} Writing… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
     try { const n = await writeSongs(2 - wk.length); clearInterval(iv); tick(); renderMusic(); toast(`${n} new song${n === 1 ? "" : "s"} for this week`); }
     catch (err) { clearInterval(iv); wb.disabled = false; wb.innerHTML = `${I("sparkle")} Try again`; m.textContent = "Couldn’t write songs: " + err.message; }
   };
   $("#gen").onclick = async () => {
-    const m = $("#genmsg"); if (!st.apiKey) { m.textContent = "Add your free Gemini key in Du → AI first."; return; }
+    const m = $("#genmsg"); if (!aiOn()) { m.textContent = "Add a free AI key in Profile → AI first."; return; }
     m.textContent = "Writing…";
     try { await writeSongs(1, $("#topic").value.trim(), false); renderMusic(); }
     catch (err) { m.textContent = "Couldn’t write the song: " + err.message; }

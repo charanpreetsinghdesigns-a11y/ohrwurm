@@ -6,7 +6,7 @@ const KEY = "ohrwurm-v1";
 const DEFAULTS = {
   cards: {}, seconds: {}, wordCursor: 0, labCursor: 0, lastVisit: 0, extra: [], aiCalls: {}, log: [], coach: null, chat: [],
   songs: null, songIdx: 0, sessions: 0,
-  settings: { rate: 0.85, voiceURI: "", autoSpeak: true, apiKey: "", model: "gemini-flash-latest",
+  settings: { rate: 0.85, voiceURI: "", autoSpeak: true, apiKey: "", groqKey: "", model: "gemini-flash-latest",
               bpm: 90, beats: 8, offset: 0, backing: "beat", trackName: "", showEn: true, slowSong: false,
               theme: "system", goal: 5, sounds: true, haptics: true, intensity: "firm", micLang: "de-DE", speakReplies: false },
 };
@@ -735,8 +735,10 @@ function renderMe() {
 
     <section class="blk"><div class="sec"><h2 class="title-2">AI (optional)</h2></div>
       <div class="list">
-        <div class="field"><label>Google AI Studio API key \u00b7 stays on this phone</label><input class="input" type="password" id="key" value="${esc(st.apiKey)}" placeholder="Paste your key" autocomplete="off"></div>
-        <div class="field"><label>Model</label><input class="input" id="model" value="${esc(st.model)}"></div>
+        <div class="field"><label>Groq API key (free, fast) \u00b7 stays on this phone</label><input class="input" type="password" id="gkey" value="${esc(st.groqKey || "")}" placeholder="gsk_\u2026" autocomplete="off"></div>
+        <p class="caption">Used first. Get one at console.groq.com with your personal Gmail.</p>
+        <div class="field"><label>Google AI Studio key (backup) \u00b7 stays on this phone</label><input class="input" type="password" id="key" value="${esc(st.apiKey)}" placeholder="Paste your key" autocomplete="off"></div>
+        <div class="field"><label>Gemini model</label><input class="input" id="model" value="${esc(st.model)}"></div>
         <div class="field"><button class="btn secondary wide" id="more">${I("sparkle")} Make 20 new feed sentences</button><p class="caption" id="moremsg">${S.extra.length} AI sentences in your feed.</p></div>
       </div></section>
 
@@ -758,6 +760,7 @@ function renderMe() {
   $("#rate").oninput = e => { st.rate = +e.target.value; $("#rv").textContent = st.rate.toFixed(2) + "\u00d7"; save(); };
   $("#rate").onchange = () => speak("So schnell spreche ich jetzt.");
   $("#key").onchange = e => { st.apiKey = e.target.value.trim(); save(); };
+  $("#gkey").onchange = e => { st.groqKey = e.target.value.trim(); groqModels = null; save(); toast(st.groqKey ? "Groq key saved" : "Groq key removed"); };
   $("#model").onchange = e => { st.model = e.target.value.trim() || DEFAULTS.settings.model; save(); };
   $("#wipe").onclick = () => { if (confirm("Reset all progress? Your settings, key and songs are kept.")) {
     S = { ...structuredClone(DEFAULTS), settings: st, songs: S.songs }; save(); renderMe(); } };
@@ -773,10 +776,64 @@ Return JSON: {"sentences": [{"de": string, "en": string}]}`);
   };
 }
 
-/* ================= AI (Google Gemini, free tier) ================= */
+/* ================= AI (Groq or Google Gemini, free tiers) ================= */
+const aiOn = () => !!(S.settings.groqKey || S.settings.apiKey);
+/* One door to AI: Groq first (fast, free), Gemini as the backup. Both keys stay on this phone. */
 async function ai(prompt, opts = {}) {
   const st = S.settings;
-  if (!st.apiKey) throw new Error("add your API key in Du");
+  if (!aiOn()) throw new Error("add a free AI key in Profile \u2192 AI");
+  if (st.groqKey) {
+    if (!navigator.onLine) throw new Error("you\u2019re offline \u2014 try again on Wi-Fi");
+    try { return await groq(prompt, opts); }
+    catch (e) { if (!st.apiKey) throw e; }
+  }
+  return gemini(prompt, opts);
+}
+let groqModels = null;
+async function groq(prompt, opts) {
+  const st = S.settings, key = st.groqKey;
+  const n = S.aiCalls[today()] || 0; if (n >= 300) throw new Error("daily safety limit reached (300)");
+  S.aiCalls = { [today()]: n + 1 }; save();
+  const msgs = [{ role: "system", content: (opts.system ? opts.system + "\n\n" : "") + "Always answer with one valid JSON object and nothing else." }];
+  (Array.isArray(prompt) ? prompt : [{ role: "user", parts: [{ text: prompt }] }])
+    .forEach(c => msgs.push({ role: c.role === "model" ? "assistant" : "user", content: (c.parts || []).map(x => x.text || "").join("") }));
+  // The free plan gives each model its own daily allowance, so spread over several.
+  let models = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
+  if (!groqModels) {
+    try { const r = await fetch("https://api.groq.com/openai/v1/models", { headers: { Authorization: "Bearer " + key } });
+      if (r.ok) groqModels = ((await r.json()).data || []).map(m => m.id); } catch {}
+  }
+  if (groqModels && groqModels.length) {
+    const chatty = groqModels.filter(id => !/whisper|tts|orpheus|guard|playai|distil|compound/i.test(id));
+    models = [...models.filter(m => chatty.includes(m)), ...chatty.filter(id => /qwen|gpt-oss|llama|kimi/i.test(id) && !models.includes(id))];
+    if (!models.length) models = chatty.slice(0, 3);
+  }
+  let last = "";
+  for (let k = 0; k < Math.min(models.length, 4); k++) {
+    const m = models[k], ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
+    const body = { model: m, messages: msgs, temperature: 0.8, max_completion_tokens: 4096, response_format: { type: "json_object" } };
+    if (/gpt-oss/.test(m)) body.reasoning_effort = "low";
+    if (/qwen3/i.test(m)) body.reasoning_format = "hidden";
+    let r, j;
+    try {
+      r = await fetch("https://api.groq.com/openai/v1/chat/completions", { method: "POST", signal: ctl.signal,
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + key }, body: JSON.stringify(body) });
+      j = await r.json();
+    } catch (e) { last = e.name === "AbortError" ? "Groq took too long to answer" : "network problem"; continue; }
+    finally { clearTimeout(timer); }
+    if (r.ok) {
+      const txt = j.choices?.[0]?.message?.content || "";
+      try { return JSON.parse(txt.replace(/^```(json)?|```$/g, "").trim()); } catch { last = "the answer came back incomplete"; continue; }
+    }
+    last = j.error?.message || "HTTP " + r.status;
+    if (r.status === 401) throw new Error("Groq says the key is wrong. Paste it again in Profile \u2192 AI.");
+    if (![400, 404, 413, 429, 498, 500, 502, 503].includes(r.status)) break;
+  }
+  throw new Error(/rate limit|429/i.test(last) ? "Groq's free limit is used up for now. Try again later." : last);
+}
+async function gemini(prompt, opts = {}) {
+  const st = S.settings;
+  if (!st.apiKey) throw new Error("add your API key in Profile");
   if (!navigator.onLine) throw new Error("you\u2019re offline \u2014 try again on Wi-Fi");
   const n = S.aiCalls[today()] || 0; if (n >= 300) throw new Error("daily safety limit reached (300)");
   S.aiCalls = { [today()]: n + 1 }; save();
